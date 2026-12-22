@@ -3,6 +3,8 @@
 
 import html
 import json
+import os
+import re
 import shutil
 from pathlib import Path
 
@@ -79,6 +81,48 @@ def trust_byline(site: dict, operator: dict, asset_prefix: str, source_url: str 
   </div>
 """
 
+
+
+
+def quick_facts_block(s: dict, updated: str) -> str:
+    law_answer = {
+        "mandatory": "Yes — Statutory Mandate (Admitted Carriers)",
+        "disclosure": "Risk-Model Inclusion / Disclosure Law",
+        "permissive": "Optional — Carrier-Filed Credits Allowed",
+        "none": "No Statewide Mandate",
+    }.get(s["lawStatus"], s["lawStatus"])
+
+    if s["grantCap"] > 0:
+        if s["grantType"] == "match_2to1":
+            grant_answer = f"Up to ${s['grantCap']:,} (2:1 Match; 100% Low-Income)"
+        else:
+            grant_answer = f"Up to ${s['grantCap']:,} ({s['grantStatus'].capitalize()})"
+    else:
+        grant_answer = f"None Statewide ({s['grantStatus'].capitalize()})"
+
+    peril_premium = round(s["defaultPremium"] * (s["hazardShare"] / 100.0))
+    est_yr1 = round(peril_premium * (s["discountPct"] / 100.0))
+
+    return f"""
+        <section style="padding-bottom:0;">
+          <div class="container">
+            <div class="card">
+              <h2 style="margin-bottom:4px;">{esc(s['name'])} Mitigation Quick Facts (2026–2027 Summary)</h2>
+              <p style="margin:0;font-size:0.9rem;color:var(--muted);">
+                Direct summary verified <time datetime="{esc(updated)}">{esc(updated)}</time> against official {esc(s['name'])} regulatory sources.
+              </p>
+              <dl class="quick-facts">
+                <div class="qf-item"><dt>Mandatory Discount?</dt><dd>{esc(law_answer)}</dd></div>
+                <div class="qf-item"><dt>Max State Grant</dt><dd>{esc(grant_answer)}</dd></div>
+                <div class="qf-item"><dt>Primary Peril</dt><dd style="text-transform:capitalize;">{esc(s['hazard'])}</dd></div>
+                <div class="qf-item"><dt>Governing Statute</dt><dd>{esc(s['lawTitle'])}</dd></div>
+                <div class="qf-item"><dt>Typical Peril Credit</dt><dd>~{s['discountPct']}% on {s['hazardShare']}% peril share</dd></div>
+                <div class="qf-item"><dt>Illustrative Yr-1 Savings</dt><dd>~${est_yr1:,}/yr (on ${s['defaultPremium']:,} policy)</dd></div>
+              </dl>
+            </div>
+          </div>
+        </section>
+"""
 
 def simulator_block(default_state: str) -> str:
     return f"""
@@ -385,8 +429,14 @@ def layout(
     canonical_url: str,
     asset_prefix: str = "",
     json_ld: str = "",
+    bing_verify_token: str = "",
 ) -> str:
     ld_tag = f'<script type="application/ld+json">{json_ld}</script>' if json_ld else ""
+    bing_meta = (
+        f'\n  <meta name="msvalidate.01" content="{esc(bing_verify_token)}">'
+        if bing_verify_token
+        else ""
+    )
     return f"""<!DOCTYPE html>
 <html lang="en">
 <head>
@@ -394,11 +444,19 @@ def layout(
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>{esc(title)}</title>
   <meta name="description" content="{esc(description)}">
+  <meta name="robots" content="index, follow, max-snippet:-1, max-image-preview:large, max-video-preview:-1">{bing_meta}
   <link rel="canonical" href="{esc(canonical_url)}">
+  <link rel="alternate" type="application/atom+xml" title="{esc(site['name'])} Updates" href="{asset_prefix}feed.xml">
+  <meta property="og:site_name" content="{esc(site['name'])}">
+  <meta property="og:locale" content="en_US">
   <meta property="og:title" content="{esc(title)}">
   <meta property="og:description" content="{esc(description)}">
   <meta property="og:type" content="website">
   <meta property="og:url" content="{esc(canonical_url)}">
+  <meta property="article:modified_time" content="{esc(site['updated'])}T00:00:00Z">
+  <meta name="twitter:card" content="summary">
+  <meta name="twitter:title" content="{esc(title)}">
+  <meta name="twitter:description" content="{esc(description)}">
   <link rel="stylesheet" href="{asset_prefix}assets/style.css">
   {ld_tag}
 </head>
@@ -442,6 +500,7 @@ def layout(
             <li><a href="{asset_prefix}contact/">Contact &amp; Report Updates</a></li>
             <li><a href="{asset_prefix}privacy/">Privacy Policy</a></li>
             <li><a href="{asset_prefix}terms/">Terms of Use &amp; Disclaimer</a></li>
+            <li><a href="{asset_prefix}feed.xml">Atom Feed</a> · <a href="{asset_prefix}llms.txt">llms.txt</a></li>
           </ul>
         </div>
       </div>
@@ -457,7 +516,7 @@ def layout(
 """
 
 
-def build_trust_pages(site: dict, operator: dict, featured: list, data_json: str, domain: str) -> list:
+def build_trust_pages(site: dict, operator: dict, featured: list, data_json: str, domain: str, bing_verify_token: str = "") -> list:
     created_urls = []
     author_obj = person_schema(operator)
 
@@ -585,7 +644,7 @@ def build_trust_pages(site: dict, operator: dict, featured: list, data_json: str
         layout(
             f"About {site['name']} — Operator, Methodology & Data Sources",
             f"Meet developer {operator['name']} ({operator['handle']}), inspect our primary statutory sources, and learn how our privacy-first home hardening financial model works.",
-            about_body, site, operator, data_json, canonical_url=about_url, asset_prefix="../", json_ld=about_ld
+            about_body, site, operator, data_json, canonical_url=about_url, asset_prefix="../", json_ld=about_ld, bing_verify_token=bing_verify_token
         ),
         encoding="utf-8",
     )
@@ -699,7 +758,7 @@ def build_trust_pages(site: dict, operator: dict, featured: list, data_json: str
         layout(
             f"Contact & Report Updates | {site['name']}",
             f"Contact developer {operator['name']} ({operator['email']}) to report state home-hardening grant updates, statutory corrections, or homeowner discount benchmarks.",
-            contact_body, site, operator, data_json, canonical_url=contact_url, asset_prefix="../", json_ld=contact_ld
+            contact_body, site, operator, data_json, canonical_url=contact_url, asset_prefix="../", json_ld=contact_ld, bing_verify_token=bing_verify_token
         ),
         encoding="utf-8",
     )
@@ -783,7 +842,7 @@ def build_trust_pages(site: dict, operator: dict, featured: list, data_json: str
         layout(
             f"Privacy Policy | {site['name']}",
             f"Privacy policy for {site['name']}: 100% client-side financial modeling, Cloudflare Pages hosting, ad/cookie disclosures, and data deletion rights.",
-            privacy_body, site, operator, data_json, canonical_url=privacy_url, asset_prefix="../", json_ld=privacy_ld
+            privacy_body, site, operator, data_json, canonical_url=privacy_url, asset_prefix="../", json_ld=privacy_ld, bing_verify_token=bing_verify_token
         ),
         encoding="utf-8",
     )
@@ -867,7 +926,7 @@ def build_trust_pages(site: dict, operator: dict, featured: list, data_json: str
         layout(
             f"Terms of Use & Disclaimer | {site['name']}",
             f"Terms of use, financial modeling disclaimers, UGC contribution terms, and liability limitations for {site['name']}.",
-            terms_body, site, operator, data_json, canonical_url=terms_url, asset_prefix="../", json_ld=terms_ld
+            terms_body, site, operator, data_json, canonical_url=terms_url, asset_prefix="../", json_ld=terms_ld, bing_verify_token=bing_verify_token
         ),
         encoding="utf-8",
     )
@@ -880,13 +939,17 @@ def build() -> None:
     data = json.loads(DATA_PATH.read_text(encoding="utf-8"))
     site = data["site"]
     operator = data["operator"]
+    seo = data.get("seo", {})
     domain = (os.environ.get("SITE_DOMAIN") or site["domain"]).strip().rstrip("/")
     indexnow_key = (os.environ.get("INDEXNOW_KEY") or seo.get("indexNowKey") or "").strip()
     bing_verify_token = (os.environ.get("BING_VERIFY_TOKEN") or seo.get("bingVerifyToken") or "").strip()
+    license_url = seo.get("licenseUrl", "https://creativecommons.org/licenses/by/4.0/")
     states = data["states"]
     featured = [s for s in states if s.get("featured")]
     state_by_code = {s["code"]: s for s in states}
-    data_json = json.dumps(data, separators=(",", ":"))
+    # Do not leak private IndexNow key into client-side window.__APP_DATA__
+    public_data = {"site": site, "operator": operator, "states": states}
+    data_json = json.dumps(public_data, separators=(",", ":"))
     author_obj = person_schema(operator)
 
     if DIST_DIR.exists():
@@ -986,21 +1049,57 @@ def build() -> None:
     index_url = f"{domain}/"
     index_ld = json.dumps({
         "@context": "https://schema.org",
-        "@type": "WebApplication",
-        "name": f"{site['name']} — U.S. Home Hardening Payback & Grant Tracker",
-        "applicationCategory": "FinanceApplication",
-        "operatingSystem": "Any",
-        "url": index_url,
-        "dateModified": site["updated"],
-        "author": author_obj,
-        "publisher": author_obj,
+        "@graph": [
+            {
+                "@type": "WebSite",
+                "@id": f"{index_url}#website",
+                "name": site["name"],
+                "url": index_url,
+                "description": site["tagline"],
+                "inLanguage": "en-US",
+                "publisher": author_obj,
+            },
+            {
+                "@type": "WebApplication",
+                "@id": f"{index_url}#app",
+                "name": f"{site['name']} — U.S. Home Hardening Payback & Grant Tracker",
+                "applicationCategory": "FinanceApplication",
+                "operatingSystem": "Any",
+                "isAccessibleForFree": True,
+                "url": index_url,
+                "dateModified": site["updated"],
+                "author": author_obj,
+                "publisher": author_obj,
+            },
+            {
+                "@type": "Dataset",
+                "@id": f"{index_url}#dataset",
+                "name": "U.S. 50-State Home Hardening Grants & Insurance Mitigation Discount Laws (2026–2027)",
+                "description": "Curated 50-state dataset of mandatory and permissive homeowners insurance mitigation discounts, state FORTIFIED and wildfire grant caps, and peril-portion benchmarks.",
+                "url": index_url,
+                "license": license_url,
+                "dateModified": site["updated"],
+                "creator": author_obj,
+                "spatialCoverage": {"@type": "Place", "name": "United States"},
+                "variableMeasured": [
+                    "Mandatory Insurance Mitigation Discount Status",
+                    "Maximum State Home Hardening Grant Cap (USD)",
+                    "Typical Peril-Portion Discount Percentage",
+                    "Primary Natural Hazard Peril",
+                ],
+                "distribution": [
+                    {"@type": "DataDownload", "encodingFormat": "text/plain", "contentUrl": f"{domain}/llms.txt"},
+                    {"@type": "DataDownload", "encodingFormat": "application/atom+xml", "contentUrl": f"{domain}/feed.xml"},
+                ],
+            },
+        ],
     })
 
     (DIST_DIR / "index.html").write_text(
         layout(
             f"{site['name']} — 50-State Home Hardening Grants & Insurance Discount Map",
             "Track state wildfire & FORTIFIED roof grants, mandatory homeowners insurance discounts, and true discounted payback ROI across all 50 U.S. states.",
-            index_body, site, operator, data_json, canonical_url=index_url, asset_prefix="", json_ld=index_ld
+            index_body, site, operator, data_json, canonical_url=index_url, asset_prefix="", json_ld=index_ld, bing_verify_token=bing_verify_token
         ),
         encoding="utf-8",
     )
@@ -1014,7 +1113,7 @@ def build() -> None:
         state_body = f"""
         <div class="hero">
           <div class="container">
-            <p style="margin-bottom:8px;"><a href="../index.html" style="color:#7dd3fc;">← Back to 50-State Map</a></p>
+            <nav class="breadcrumb" aria-label="Breadcrumb"><a href="../index.html">Home (50-State Map)</a> › <a href="../index.html#top15">Top 15 States</a> › <span>{esc(s['name'])}</span></nav>
             <h1>{esc(s['name'])} Home Hardening Grants &amp; Insurance Discounts (2026–2027)</h1>
             <p>{esc(s['summary'])}</p>
             <div class="badge-row">
@@ -1035,6 +1134,8 @@ def build() -> None:
           </div>
         </section>
         <script>window.__STATE_PAGE_CODE__ = "{esc(s['code'])}";</script>
+
+        {quick_facts_block(s, site["updated"])}
 
         <section>
           <div class="container">
@@ -1059,21 +1160,51 @@ def build() -> None:
 
         faq_ld = json.dumps({
             "@context": "https://schema.org",
-            "@type": "FAQPage",
-            "dateModified": site["updated"],
-            "author": author_obj,
-            "mainEntity": [
+            "@graph": [
                 {
-                    "@type": "Question",
-                    "name": f"Does {s['name']} require insurance discounts for home hardening?",
-                    "acceptedAnswer": {"@type": "Answer", "text": f"{s['lawTitle']}. {s['summary']}"}
+                    "@type": "BreadcrumbList",
+                    "itemListElement": [
+                        {"@type": "ListItem", "position": 1, "name": "50-State Map", "item": index_url},
+                        {"@type": "ListItem", "position": 2, "name": "Top 15 States", "item": f"{index_url}#top15"},
+                        {"@type": "ListItem", "position": 3, "name": s["name"], "item": state_url},
+                    ],
                 },
                 {
-                    "@type": "Question",
-                    "name": f"What home hardening grant is available in {s['name']}?",
-                    "acceptedAnswer": {"@type": "Answer", "text": f"{s['grantName']} ({grant_label})."}
-                }
-            ]
+                    "@type": "Article",
+                    "headline": f"{s['name']} Home Hardening Grants & Insurance Discounts (2026–2027)",
+                    "description": s["summary"],
+                    "url": state_url,
+                    "datePublished": "2026-12-22",
+                    "dateModified": site["updated"],
+                    "author": author_obj,
+                    "publisher": author_obj,
+                },
+                {
+                    "@type": "FAQPage",
+                    "dateModified": site["updated"],
+                    "author": author_obj,
+                    "mainEntity": [
+                        {
+                            "@type": "Question",
+                            "name": f"Does {s['name']} require homeowners insurance discounts for home hardening?",
+                            "acceptedAnswer": {"@type": "Answer", "text": f"{s['lawTitle']}. {s['summary']}"},
+                        },
+                        {
+                            "@type": "Question",
+                            "name": f"What home hardening grant is available in {s['name']}?",
+                            "acceptedAnswer": {"@type": "Answer", "text": f"{s['grantName']} ({grant_label}). Official portal: {s['officialUrl']}"},
+                        },
+                        {
+                            "@type": "Question",
+                            "name": f"How much can a {s['name']} homeowner save on insurance after hardening?",
+                            "acceptedAnswer": {
+                                "@type": "Answer",
+                                "text": f"Benchmark discounts in {s['name']} average around {s['discountPct']}% applied to the {s['hazard']}-peril portion (typically ~{s['hazardShare']}% of total premium), not the entire policy.",
+                            },
+                        },
+                    ],
+                },
+            ],
         })
 
         out_file = DIST_DIR / "states" / f"{s['slug']}.html"
@@ -1081,16 +1212,16 @@ def build() -> None:
             layout(
                 f"{s['name']} Home Hardening Grants & Insurance Discount Calculator | {site['name']}",
                 f"{s['name']} ({s['code']}) mitigation discount law ({s['lawTitle']}), {s['grantName']} details, and true NPV payback calculator.",
-                state_body, site, operator, data_json, canonical_url=state_url, asset_prefix="../", json_ld=faq_ld
+                state_body, site, operator, data_json, canonical_url=state_url, asset_prefix="../", json_ld=faq_ld, bing_verify_token=bing_verify_token
             ),
             encoding="utf-8",
         )
         urls.append(state_url)
 
     # 3. Build Trust / E-E-A-T Pages (/about/, /contact/, /privacy/, /terms/)
-    urls.extend(build_trust_pages(site, operator, featured, data_json, domain))
+    urls.extend(build_trust_pages(site, operator, featured, data_json, domain, bing_verify_token=bing_verify_token))
 
-    # 4. Generate sitemap.xml & robots.txt
+    # 4. Generate sitemap.xml, robots.txt (Bing & AI-search grounding friendly), feed.xml, llms.txt
     sitemap_items = "\n".join(
         f"  <url><loc>{esc(u)}</loc><lastmod>{site['updated']}</lastmod></url>" for u in urls
     )
@@ -1098,11 +1229,102 @@ def build() -> None:
         f'<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n{sitemap_items}\n</urlset>\n',
         encoding="utf-8",
     )
-    (DIST_DIR / "robots.txt").write_text(
-        f"User-agent: *\nAllow: /\nSitemap: {domain}/sitemap.xml\n",
-        encoding="utf-8",
+
+    robots_txt = (
+        "# Explicitly allow major search engines & AI search grounding crawlers\n"
+        "User-agent: Bingbot\nAllow: /\n\n"
+        "User-agent: msnbot\nAllow: /\n\n"
+        "User-agent: OAI-SearchBot\nAllow: /\n\n"
+        "User-agent: PerplexityBot\nAllow: /\n\n"
+        "User-agent: Googlebot\nAllow: /\n\n"
+        "User-agent: Applebot\nAllow: /\n\n"
+        "User-agent: *\nAllow: /\n\n"
+        f"Sitemap: {domain}/sitemap.xml\n"
+        f"# Atom Feed: {domain}/feed.xml\n"
+        f"# Machine-Readable Directory: {domain}/llms.txt\n"
     )
-    print(f"Built {len(urls)} pages into {DIST_DIR}")
+    (DIST_DIR / "robots.txt").write_text(robots_txt, encoding="utf-8")
+
+    # Atom 1.0 feed (accepted by Bing Webmaster Tools for fast update discovery)
+    feed_entries = [
+        f"""  <entry>
+    <title>{esc(site['name'])} — 50-State Home Hardening Grants &amp; Insurance Discount Map</title>
+    <link href="{esc(index_url)}"/>
+    <id>{esc(index_url)}</id>
+    <updated>{esc(site['updated'])}T00:00:00Z</updated>
+    <summary>{esc(site['tagline'])} with peril-adjusted NPV payback math and live NOAA/NWS Rothermel (1972) fire physics.</summary>
+  </entry>"""
+    ]
+    for s in featured:
+        s_url = f"{domain}/states/{s['slug']}.html"
+        feed_entries.append(
+            f"""  <entry>
+    <title>{esc(s['name'])} Home Hardening Grants &amp; Insurance Discounts (2026–2027)</title>
+    <link href="{esc(s_url)}"/>
+    <id>{esc(s_url)}</id>
+    <updated>{esc(site['updated'])}T00:00:00Z</updated>
+    <summary>{esc(s['lawTitle'])} — {esc(s['grantName'])}: {esc(s['summary'])}</summary>
+  </entry>"""
+        )
+    feed_xml = f"""<?xml version="1.0" encoding="UTF-8"?>
+<feed xmlns="http://www.w3.org/2005/Atom">
+  <title>{esc(site['name'])} — U.S. Home Hardening Tracker</title>
+  <subtitle>{esc(site['tagline'])}</subtitle>
+  <link href="{esc(domain)}/feed.xml" rel="self" type="application/atom+xml"/>
+  <link href="{esc(index_url)}"/>
+  <id>{esc(index_url)}</id>
+  <updated>{esc(site['updated'])}T00:00:00Z</updated>
+  <author><name>{esc(operator['name'])}</name></author>
+{chr(10).join(feed_entries)}
+</feed>
+"""
+    (DIST_DIR / "feed.xml").write_text(feed_xml, encoding="utf-8")
+
+    # llms.txt — clean machine-readable index for Microsoft Copilot & AI search grounding
+    llms_lines = [
+        f"# {site['name']}",
+        "",
+        f"> {site['tagline']}. Independent 50-state directory of U.S. wildfire, hurricane, and hail home-hardening grants, statutory homeowners insurance mitigation discounts, peril-adjusted financial payback / NPV / IRR modeling, and client-side NOAA/NWS + Rothermel (1972) surface fire physics.",
+        "",
+        f"- Maintainer: {operator['name']} ({operator['handle']}) — {operator['email']}",
+        f"- Last Verified: {site['updated']}",
+        f"- Curated Dataset License: {license_url}",
+        f"- Sitemap: {domain}/sitemap.xml",
+        f"- Atom Feed: {domain}/feed.xml",
+        "",
+        "## Core Tools & Policy Pages",
+        f"- [50-State Interactive Map, ROI Simulator & Fire Physics]({index_url})",
+        f"- [About, Verification Methodology & Primary Sources]({domain}/about/)",
+        f"- [Contact & Submit Statute/Grant Updates]({domain}/contact/)",
+        f"- [Privacy Policy]({domain}/privacy/)",
+        f"- [Terms of Use & Disclaimers]({domain}/terms/)",
+        "",
+        "## Top 15 High-Demand State Guides",
+    ]
+    for s in featured:
+        grant_txt = f"up to ${s['grantCap']:,}" if s["grantCap"] > 0 else "no statewide direct grant"
+        llms_lines.append(
+            f"- [{s['name']} ({s['code']})]({domain}/states/{s['slug']}.html): {s['lawStatus']} discount ({s['lawTitle']}); {s['grantName']} ({grant_txt}); ~{s['discountPct']}% benchmark on {s['hazardShare']}% {s['hazard']} peril portion."
+        )
+    (DIST_DIR / "llms.txt").write_text("\n".join(llms_lines) + "\n", encoding="utf-8")
+
+    # 5. IndexNow Ownership Key File (/{key}.txt — exact UTF-8 key, no extra characters)
+    if indexnow_key:
+        if not re.fullmatch(r"[A-Za-z0-9-]{8,128}", indexnow_key):
+            raise ValueError(f"Invalid IndexNow key format: {indexnow_key!r} (must be 8-128 chars [A-Za-z0-9-])")
+        (DIST_DIR / f"{indexnow_key}.txt").write_text(indexnow_key, encoding="utf-8")
+
+    # 6. Optional Bing Webmaster Tools XML Verification (/BingSiteAuth.xml)
+    if bing_verify_token:
+        bing_xml = (
+            '<?xml version="1.0"?>\n'
+            "<users>\n"
+            f"  <user>{esc(bing_verify_token)}</user>\n"
+            "</users>\n"
+        )
+        (DIST_DIR / "BingSiteAuth.xml").write_text(bing_xml, encoding="utf-8")
+
+    print(f"Built {len(urls)} pages + feed.xml + llms.txt + IndexNow key into {DIST_DIR}")
 
 
 if __name__ == "__main__":

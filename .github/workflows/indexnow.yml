@@ -50,12 +50,12 @@ jobs:
               DRY_FLAG="--dry-run"
             fi
             if [ "${{ inputs.mode }}" = "diff" ]; then
-              python3 scripts/indexnow_submit.py --since-commit HEAD~1 --wait-live 90 $DRY_FLAG
+              python3 scripts/indexnow_submit.py --since-commit HEAD~1 --wait-live 120 $DRY_FLAG
             else
-              python3 scripts/indexnow_submit.py --all --wait-live 90 $DRY_FLAG
+              python3 scripts/indexnow_submit.py --all --wait-live 120 $DRY_FLAG
             fi
           else
             # Give Cloudflare Pages a brief head start, then poll key file up to 90s
             sleep 25
-            python3 scripts/indexnow_submit.py --since-commit "${{ github.event.before }}" --wait-live 90
+            python3 scripts/indexnow_submit.py --since-commit "${{ github.event.before }}" --wait-live 120
           fi

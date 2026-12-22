@@ -45,3 +45,24 @@ git push -u origin main
    - **Build command:** `python3 build.py`
    - **Build output directory:** `dist`
 4. After your custom domain or `*.pages.dev` URL is assigned, update `site.domain` in `data/states.json` and push to regenerate `sitemap.xml`, `robots.txt`, and canonical URLs automatically.
+
+## Bing Search, Copilot Grounding & IndexNow Setup
+
+This repository is pre-wired for fast Bing / Microsoft Copilot discovery:
+
+1. **Generate your private IndexNow key (recommended once before launch):**
+   ```bash
+   python scripts/indexnow_submit.py --generate-key
+   ```
+   `build.py` automatically publishes `dist/<your-key>.txt` at the site root.
+2. **Set your production domain** in `data/states.json` (`site.domain`), then push to `main`.
+   - `.github/workflows/indexnow.yml` automatically waits for Cloudflare Pages to deploy and submits **only changed URLs** to `https://api.indexnow.org/indexnow` (Bing, Naver, Yandex, Seznam, Yep, Amazon).
+   - For first-time indexing of all 20 URLs, run `Actions → IndexNow Instant Indexing → Run workflow (mode: all)` or run locally:
+     ```bash
+     python scripts/indexnow_submit.py --check-key
+     python scripts/indexnow_submit.py --all
+     ```
+3. **Bing Webmaster Tools Verification & AI Performance:**
+   - Either import directly from Google Search Console, **or** paste your Bing XML/meta verification code into `data/states.json` (`seo.bingVerifyToken`) to auto-generate both `/BingSiteAuth.xml` and `<meta name="msvalidate.01">`.
+   - Submit both `https://<your-domain>/sitemap.xml` and `https://<your-domain>/feed.xml` in Bing Webmaster Tools.
+   - In Cloudflare Dashboard (**Caching → Configuration**), enable **Crawler Hints** for zero-effort edge-level IndexNow signals alongside GitHub Actions.

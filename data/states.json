@@ -3,7 +3,7 @@
     "name": "HomeHardeningMap",
     "tagline": "50-State Disaster Mitigation Insurance Discount & Grant Tracker",
     "domain": "https://home-hardening-tracker.webmaster-kazu.com",
-    "updated": "2026-12-22"
+    "updated": "2026-12-23"
   },
   "states": [
     {
@@ -884,7 +884,9 @@
     ]
   },
   "seo": {
-    "indexNowKey": "ccf59e20190cd16418439a17ad54d9b8",
-    "indexNowEndpoint": "https://api.indexnow.org/indexnow"
+    "indexNowKey": "72c923458beada0d29d5d42777ee3ece",
+    "indexNowEndpoint": "https://api.indexnow.org/indexnow",
+    "bingVerifyToken": "",
+    "licenseUrl": "https://creativecommons.org/licenses/by/4.0/"
   }
 }

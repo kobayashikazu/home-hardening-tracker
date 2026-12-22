@@ -425,3 +425,38 @@ footer {
   border-left-color: #dc2626;
 }
 .mitigation-box ul { margin: 6px 0 0; padding-left: 18px; }
+
+/* Bing & Copilot Grounding: Quick Facts / Direct Answer Grid */
+.quick-facts {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 12px;
+  margin: 14px 0 0;
+}
+@media (max-width: 780px) { .quick-facts { grid-template-columns: repeat(2, 1fr); } }
+@media (max-width: 500px) { .quick-facts { grid-template-columns: 1fr; } }
+.qf-item {
+  background: #f8fafc;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 10px 12px;
+}
+.qf-item dt {
+  font-size: 0.74rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  color: var(--muted);
+  letter-spacing: 0.02em;
+}
+.qf-item dd {
+  margin: 4px 0 0;
+  font-size: 0.92rem;
+  font-weight: 700;
+  color: var(--text);
+}
+.breadcrumb {
+  font-size: 0.84rem;
+  color: #cbd5e1;
+  margin: 0 0 10px;
+}
+.breadcrumb a { color: #7dd3fc; }
