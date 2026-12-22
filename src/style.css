@@ -324,3 +324,104 @@ footer {
   font-size: 0.8rem;
   color: var(--muted);
 }
+
+/* Live NWS Alert Layer Colors */
+.c-fire { background: #dc2626; color: #fff; }
+.c-storm { background: #7c3aed; color: #fff; }
+.c-advisory { background: #f59e0b; color: #0f172a; }
+.c-clear { background: #cbd5e1; color: #334155; }
+
+.live-dot {
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #10b981;
+  margin-right: 6px;
+  vertical-align: middle;
+}
+.live-dot.warn { background: #ef4444; }
+.live-dot.loading { background: #f59e0b; }
+
+.nws-banner {
+  background: #fff;
+  border: 1px solid var(--border);
+  border-left: 4px solid var(--primary);
+  border-radius: 10px;
+  padding: 14px 16px;
+  margin-top: 16px;
+  font-size: 0.88rem;
+}
+.nws-banner.alert-fire { border-left-color: #dc2626; background: #fef2f2; }
+.nws-banner.alert-storm { border-left-color: #7c3aed; background: #f5f3ff; }
+.nws-banner.alert-clear { border-left-color: #059669; background: #f0fdf4; }
+
+.alert-list {
+  margin: 8px 0 0;
+  padding-left: 18px;
+  font-size: 0.84rem;
+}
+.alert-list li { margin-bottom: 4px; }
+
+/* Rothermel Wildfire Physics Module */
+.physics-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-bottom: 16px;
+}
+.nws-sync-bar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+  background: #f8fafc;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 10px 12px;
+  margin-bottom: 16px;
+  font-size: 0.84rem;
+}
+.nws-sync-bar input {
+  width: 108px;
+  padding: 6px 8px;
+  border: 1px solid #cbd5e1;
+  border-radius: 6px;
+  font-size: 0.84rem;
+}
+.btn-sm {
+  padding: 7px 12px;
+  font-size: 0.82rem;
+}
+.nws-status-pill {
+  font-size: 0.78rem;
+  color: var(--muted);
+  margin-left: auto;
+}
+.mitigation-box {
+  background: #fff7ed;
+  border: 1px solid #fed7aa;
+  border-left: 4px solid #ea580c;
+  border-radius: 8px;
+  padding: 12px 14px;
+  margin-top: 14px;
+  font-size: 0.86rem;
+}
+.mitigation-box.level-low {
+  background: #f0fdf4;
+  border-color: #bbf7d0;
+  border-left-color: #059669;
+}
+.mitigation-box.level-mod {
+  background: #fffbeb;
+  border-color: #fde68a;
+  border-left-color: #d97706;
+}
+.mitigation-box.level-ext {
+  background: #fef2f2;
+  border-color: #fecaca;
+  border-left-color: #dc2626;
+}
+.mitigation-box ul { margin: 6px 0 0; padding-left: 18px; }

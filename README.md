@@ -10,7 +10,7 @@ Designed for **Cloudflare Pages free tier** (Python 3.11 standard library + vani
 home-hardening-tracker/
 ├── data/states.json                   # 50-state tile coordinates + Top-15 state statutes & defaults
 ├── src/style.css                      # Responsive UI & 50-state CSS grid map
-├── src/app.js                         # Interactive map, TVM financial math engine, SVG chart & email template
+├── src/app.js                         # Interactive map, Live NWS API, Rothermel (1972) fire physics, TVM math & SVG charts
 ├── build.py                           # Static site generator (index + 15 state guides + About/Contact/Privacy/Terms + sitemap/robots)
 ├── _headers                           # Cloudflare Pages security & cache headers
 ├── .gitignore

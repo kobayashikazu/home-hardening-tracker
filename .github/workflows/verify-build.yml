@@ -27,3 +27,5 @@ jobs:
           test -f dist/contact/index.html
           test -f dist/privacy/index.html
           test -f dist/terms/index.html
+          grep -q "wildfire-physics" dist/index.html
+          grep -q "state-nws-banner" dist/states/california.html

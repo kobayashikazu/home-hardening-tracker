@@ -229,6 +229,133 @@ def simulator_block(default_state: str) -> str:
 """
 
 
+
+
+def wildfire_physics_block(state_obj: dict) -> str:
+    wp = state_obj.get("weatherPoint", {"label": "Paradise / Butte WUI, CA", "lat": 39.7596, "lon": -121.6219})
+    default_fuel = state_obj.get("defaultFuel", "FM2")
+    fuel_options = [
+        ("FM1", "FM1 — Short Grass (1 ft, dry grass / WUI lawn)"),
+        ("FM2", "FM2 — Timber Grass & Open Understory"),
+        ("FM4", "FM4 — Chaparral / Dense Brush (6 ft)"),
+        ("FM5", "FM5 — Light Brush / Shrubs (2 ft)"),
+        ("FM8", "FM8 — Closed Timber Litter (Compact)"),
+        ("FM9", "FM9 — Long-Needle Pine / Hardwood Litter"),
+    ]
+    opts_html = "".join(
+        f'<option value="{k}"{" selected" if k == default_fuel else ""}>{esc(lbl)}</option>'
+        for k, lbl in fuel_options
+    )
+    return f"""
+<section id="wildfire-physics">
+  <div class="container">
+    <div class="card">
+      <div class="physics-header">
+        <div>
+          <h2 style="margin-bottom:4px;">Live NOAA/NWS Weather &amp; Rothermel (1972) Surface Fire Physics</h2>
+          <p style="color:var(--muted);margin:0;">
+            100% browser-side USFS surface fire model (<strong>Rothermel 1972 / Albini 1976 / Byram 1959</strong>) paired with live
+            <strong>NOAA/NWS</strong> hourly weather. Estimate flame length, spread rate, and ember exposure before choosing hardening upgrades.
+          </p>
+        </div>
+      </div>
+
+      <div class="nws-sync-bar">
+        <span><strong>Reference Point:</strong> <span id="phys-ref-label">{esc(wp['label'])}</span></span>
+        <label style="font-size:0.8rem;color:var(--muted);">Lat <input id="phys-lat" type="number" step="0.0001" value="{wp['lat']}"></label>
+        <label style="font-size:0.8rem;color:var(--muted);">Lon <input id="phys-lon" type="number" step="0.0001" value="{wp['lon']}"></label>
+        <button type="button" id="phys-sync-nws" class="btn btn-sm">Sync Live NWS Weather</button>
+        <button type="button" id="phys-use-gps" class="btn btn-outline btn-sm">Use My GPS</button>
+        <span id="phys-nws-status" class="nws-status-pill">Ready — click Sync to pull live NOAA/NWS hourly data directly into your browser.</span>
+      </div>
+
+      <div class="sim-grid">
+        <div>
+          <div class="form-grid">
+            <div class="field full">
+              <label for="phys-fuel">Surrounding Surface Fuel Model (Anderson 1982)</label>
+              <select id="phys-fuel" class="phys-input">{opts_html}</select>
+            </div>
+            <div class="field">
+              <label for="phys-temp">Air Temperature (°F)</label>
+              <input id="phys-temp" class="phys-input" type="number" min="20" max="130" step="1" value="88">
+            </div>
+            <div class="field">
+              <label for="phys-rh">Relative Humidity (%)</label>
+              <input id="phys-rh" class="phys-input" type="number" min="2" max="100" step="1" value="18">
+            </div>
+            <div class="field">
+              <label for="phys-m1">1-hr Dead Fuel Moisture (%)</label>
+              <input id="phys-m1" class="phys-input" type="number" min="1.5" max="35" step="0.5" value="4.0">
+            </div>
+            <div class="field" style="justify-content:center;">
+              <label class="checkbox-row" style="margin-top:18px;">
+                <input id="phys-auto-emc" class="phys-input" type="checkbox" checked>
+                Auto-sync via Simard (1968) EMC
+              </label>
+            </div>
+            <div class="field">
+              <label for="phys-wind20">20-ft Open Wind Speed (mph)</label>
+              <input id="phys-wind20" class="phys-input" type="number" min="0" max="70" step="1" value="18">
+            </div>
+            <div class="field">
+              <label for="phys-waf">Canopy Shelter (USFS WAF)</label>
+              <select id="phys-waf" class="phys-input">
+                <option value="0.40" selected>Unsheltered / Open (WAF 0.40)</option>
+                <option value="0.30">Partially Sheltered (WAF 0.30)</option>
+                <option value="0.20">Dense Forest Canopy (WAF 0.20)</option>
+              </select>
+            </div>
+            <div class="field full">
+              <label for="phys-slope">Upslope Terrain Grade (%) — e.g. 20% ≈ 11° hillside</label>
+              <input id="phys-slope" class="phys-input" type="number" min="0" max="80" step="1" value="10">
+            </div>
+          </div>
+          <div id="phys-mitigation" class="mitigation-box"></div>
+        </div>
+
+        <div>
+          <div class="kpi-grid" style="grid-template-columns:repeat(2,1fr);">
+            <div class="kpi">
+              <div class="label">Vapor Pressure Deficit (VPD)</div>
+              <div class="val" id="phys-kpi-vpd">0.00 kPa</div>
+              <div class="sub" id="phys-kpi-vpd-sub"></div>
+            </div>
+            <div class="kpi">
+              <div class="label">Surface Rate of Spread</div>
+              <div class="val" id="phys-kpi-ros">0 ch/hr</div>
+              <div class="sub" id="phys-kpi-ros-sub"></div>
+            </div>
+            <div class="kpi">
+              <div class="label">Byram Fireline Intensity</div>
+              <div class="val" id="phys-kpi-ib">0 Btu/ft·s</div>
+              <div class="sub" id="phys-kpi-ib-sub"></div>
+            </div>
+            <div class="kpi highlight" id="phys-fl-card">
+              <div class="label">Modeled Flame Length</div>
+              <div class="val" id="phys-kpi-fl">0.0 ft</div>
+              <div class="sub" id="phys-kpi-fl-sub"></div>
+            </div>
+          </div>
+
+          <div class="chart-box">
+            <svg id="flame-svg" viewBox="0 0 640 190" role="img" aria-label="Modeled surface flame length vs 1-story house height"></svg>
+          </div>
+
+          <details class="math-box">
+            <summary>Show Step-by-Step Rothermel (1972) &amp; Byram (1959) Equations</summary>
+            <div id="phys-math-breakdown" style="margin-top:8px;"></div>
+            <p style="font-size:0.78rem;color:var(--muted);margin:8px 0 0;">
+              <strong>Scope Note:</strong> Models steady-state surface fire spread in uniform fuels (Rothermel 1972 INT-115; Albini 1976; Andrews 2018 RMRS-GTR-371). Does not model crown fires, structure-to-structure conflagration, or evacuation timing—always follow official NWS warnings and local fire authorities.
+            </p>
+          </details>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+"""
+
 def email_block() -> str:
     return """
 <section id="template">
@@ -283,6 +410,7 @@ def layout(
         <a href="{asset_prefix}index.html#map">50-State Map</a>
         <a href="{asset_prefix}index.html#top15">Top 15 States</a>
         <a href="{asset_prefix}index.html#simulator">ROI Simulator</a>
+        <a href="{asset_prefix}index.html#wildfire-physics">Fire Physics</a>
         <a href="{asset_prefix}about/">About</a>
         <a href="{asset_prefix}contact/">Contact</a>
       </nav>
@@ -302,6 +430,7 @@ def layout(
           <ul class="footer-links">
             <li><a href="{asset_prefix}index.html#map">50-State Mitigation Map</a></li>
             <li><a href="{asset_prefix}index.html#simulator">True Payback &amp; NPV Simulator</a></li>
+            <li><a href="{asset_prefix}index.html#wildfire-physics">Live NWS &amp; Rothermel Fire Physics</a></li>
             <li><a href="{asset_prefix}index.html#top15">Top 15 High-Demand States</a></li>
             <li><a href="{asset_prefix}index.html#template">Insurer Email Template</a></li>
           </ul>
@@ -399,6 +528,7 @@ def build_trust_pages(site: dict, operator: dict, featured: list, data_json: str
           <ol>
             <li><strong>Primary Regulatory Sources Only:</strong> Statute citations, insurance discount mandates, and grant cap formulas are verified directly against state legislation, Department of Insurance (DOI) bulletins (e.g., LDI Regulation 136, CA 10 CCR § 2644.9, FL Stat. § 627.0629), and official grant portals.</li>
             <li><strong>Explicit Peril-Adjusted Financial Modeling:</strong> The payback simulator implements standard U.S. engineering economics and personal finance formulas—including net out-of-pocket capital after 2:1 or capped grants, peril-portion savings, compound premium inflation (CAGR), 5-year recertification deductions, Discounted Payback Period, Net Present Value (NPV), Profitability Index, bisection-solved IRR, and Tax-Free Equivalent Yield. Every formula is displayed step-by-step live in the browser so homeowners and agents can audit every dollar.</li>
+            <li><strong>Live Weather &amp; Peer-Reviewed Fire Physics:</strong> Active fire, wind, and storm warnings plus hourly local temperature, relative humidity, and wind speed are fetched directly from the public <strong>NOAA / National Weather Service API (<code>api.weather.gov</code>)</strong>. Surface fire spread rate, fireline intensity, and flame length are computed client-side using the multi-component <strong>Rothermel (1972, INT-115) / Albini (1976) / Andrews (2018, RMRS-GTR-371)</strong> surface fire spread model, <strong>Anderson (1982)</strong> standard fuel models, <strong>Simard (1968)</strong> equilibrium moisture equations, and <strong>Byram (1959)</strong> flame length scaling.</li>
             <li><strong>Community-Verified Updates (UGC Feedback Loop):</strong> Because state grant lotteries (such as FL MSFH, LA LFHP, and SC Safe Home) open and close rapidly—and carrier peril allocations vary by ZIP—homeowners, evaluators, and agents can submit verified updates or real-world carrier quotes via our <a href="../contact/">Contact &amp; Report page</a>. Submissions are manually cross-checked against official sources before updating <code>data/states.json</code>.</li>
           </ol>
 
@@ -592,7 +722,7 @@ def build_trust_pages(site: dict, operator: dict, featured: list, data_json: str
           <p>
             {esc(site['name'])} is engineered as a static, client-side web application. All interactive features—including the 50-state map,
             the True Payback &amp; NPV Simulator, the Insurer Email Template generator, and the Contact email builder—execute locally inside your web browser.
-            <strong>We do not collect, transmit, or store the financial figures (premiums, project costs, grant amounts, or tax brackets) you enter into the simulator.</strong>
+            <strong>We do not collect, transmit, or store the financial figures (premiums, project costs, grant amounts, or tax brackets) you enter into the simulator.</strong> When you use the optional Live Weather sync, your browser communicates directly with the U.S. government NOAA/NWS public API (<code>api.weather.gov</code>); if you click "Use My GPS," coordinates stay strictly in your browser to query NWS and are never sent to our servers.
           </p>
 
           <h2>2. Information Collected Automatically (Infrastructure)</h2>
@@ -684,7 +814,7 @@ def build_trust_pages(site: dict, operator: dict, featured: list, data_json: str
           <ul>
             <li><strong>Insurance Discounts Vary by Carrier:</strong> Statutory discount mandates often apply only to admitted carriers and frequently apply strictly to the windstorm, hurricane, hail, or wildfire peril portion of a policy—not the total premium. Surplus lines carriers and specific policy forms may be exempt.</li>
             <li><strong>Grant Availability Changes Rapidly:</strong> State home-hardening grants (including MSFH, LFHP, SAH, SOH, NCIUA, SC Safe Home, and SKHP) are subject to legislative appropriations, lottery caps, income tiers, and county restrictions. Always verify live funding status directly on the official state portal before hiring a contractor.</li>
-            <li><strong>Simulator Estimates:</strong> Outputs from the Payback Period, NPV, IRR, and Tax-Free Equivalent Yield simulator depend entirely on your inputs and simplifying assumptions. Always obtain written confirmation from your insurance carrier and a qualified tax advisor before making capital commitments.</li>
+            <li><strong>Financial &amp; Wildfire Physics Estimates:</strong> Outputs from the Payback/NPV/IRR simulator and the Rothermel (1972) surface fire physics calculator are educational modeling estimates based on simplified uniform-fuel assumptions—not binding financial quotes, fire-engineering certifications, or evacuation instructions. Always obtain written confirmation from your carrier and follow official NOAA/NWS warnings and local emergency authorities.</li>
           </ul>
 
           <h2>3. User-Submitted Corrections &amp; Benchmark Reports (UGC)</h2>
@@ -753,6 +883,7 @@ def build() -> None:
     domain = site["domain"].rstrip("/")
     states = data["states"]
     featured = [s for s in states if s.get("featured")]
+    state_by_code = {s["code"]: s for s in states}
     data_json = json.dumps(data, separators=(",", ":"))
     author_obj = person_schema(operator)
 
@@ -806,8 +937,12 @@ def build() -> None:
               <button type="button" class="layer-btn active" data-layer="lawStatus">Discount Laws</button>
               <button type="button" class="layer-btn" data-layer="grantStatus">State Grants</button>
               <button type="button" class="layer-btn" data-layer="hazard">Primary Hazard</button>
+              <button type="button" class="layer-btn" data-layer="liveAlert">Live NWS Alerts</button>
             </div>
           </div>
+          <p id="nws-map-status" style="font-size:0.83rem;color:var(--muted);margin:0 0 12px;">
+            <span class="live-dot loading"></span>Connecting to NOAA/NWS active alerts feed...
+          </p>
           <div class="map-layout">
             <div>
               <div id="us-tile-map" class="tile-map" aria-label="United States 50-state grid map"></div>
@@ -820,6 +955,8 @@ def build() -> None:
     </section>
 
     {simulator_block("LA")}
+
+    {wildfire_physics_block(state_by_code["LA"])}
 
     <section id="top15">
       <div class="container">
@@ -888,6 +1025,15 @@ def build() -> None:
 
         {trust_byline(site, operator, asset_prefix="../", source_url=s["officialUrl"], source_label=f"{s['name']} Official Resource")}
 
+        <section style="padding-bottom:0;">
+          <div class="container">
+            <div id="state-nws-banner" class="nws-banner" style="margin-top:0;">
+              <span class="live-dot loading"></span>Checking live NOAA/NWS alerts for {esc(s['name'])}...
+            </div>
+          </div>
+        </section>
+        <script>window.__STATE_PAGE_CODE__ = "{esc(s['code'])}";</script>
+
         <section>
           <div class="container">
             <div class="card">
@@ -905,6 +1051,7 @@ def build() -> None:
         </section>
 
         {simulator_block(s["code"])}
+        {wildfire_physics_block(s)}
         {email_block()}
         """
 

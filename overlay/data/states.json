@@ -33,7 +33,13 @@
         "Standard MSFH grant covers 2/3 of eligible retrofit costs up to $10,000; low-income households require no match.",
         "Comprehensive packages (roof-to-wall + SWR + impact openings) yield far larger credits than roof-only upgrades."
       ],
-      "officialUrl": "https://mysafeflhome.com/"
+      "officialUrl": "https://mysafeflhome.com/",
+      "weatherPoint": {
+        "label": "Miami-Dade / Coastal FL",
+        "lat": 25.7617,
+        "lon": -80.1918
+      },
+      "defaultFuel": "FM5"
     },
     {
       "code": "LA",
@@ -62,7 +68,13 @@
         "LFHP requires homestead exemption, active wind coverage, 3 approved bids, and homeowner-paid evaluator fee.",
         "Louisiana also offers a state income tax credit (La. R.S. § 47:6044) for qualifying retrofit expenses not covered by grants."
       ],
-      "officialUrl": "https://ldi.la.gov/fortifyhomes"
+      "officialUrl": "https://ldi.la.gov/fortifyhomes",
+      "weatherPoint": {
+        "label": "New Orleans / SE LA",
+        "lat": 29.9511,
+        "lon": -90.0715
+      },
+      "defaultFuel": "FM5"
     },
     {
       "code": "CA",
@@ -91,7 +103,13 @@
         "AB 888 (California Safe Homes grant program) took effect Jan 2026 but funding depends on legislative appropriations.",
         "Insurers must provide your wildfire risk score and explain specific mitigation actions upon request or nonrenewal."
       ],
-      "officialUrl": "https://www.insurance.ca.gov/01-consumers/200-wrr/Safer-from-Wildfires.cfm"
+      "officialUrl": "https://www.insurance.ca.gov/01-consumers/200-wrr/Safer-from-Wildfires.cfm",
+      "weatherPoint": {
+        "label": "Paradise / Butte WUI, CA",
+        "lat": 39.7596,
+        "lon": -121.6219
+      },
+      "defaultFuel": "FM4"
     },
     {
       "code": "AL",
@@ -120,7 +138,13 @@
         "Homeowner pays the independent FORTIFIED Evaluator fee out-of-pocket.",
         "FORTIFIED designation must be renewed every 5 years to maintain carrier discounts."
       ],
-      "officialUrl": "https://strengthenalabamahomes.com/"
+      "officialUrl": "https://strengthenalabamahomes.com/",
+      "weatherPoint": {
+        "label": "Mobile / Baldwin County, AL",
+        "lat": 30.6954,
+        "lon": -88.0399
+      },
+      "defaultFuel": "FM9"
     },
     {
       "code": "OK",
@@ -149,7 +173,13 @@
         "Grant is paid directly to the contractor after IBHS issues the FORTIFIED certificate.",
         "Two income priority tiers exist (Tier 1: $62,138 or less; Tier 2: above $62,138)."
       ],
-      "officialUrl": "https://www.strengthenoklahomahomes.com/"
+      "officialUrl": "https://www.strengthenoklahomahomes.com/",
+      "weatherPoint": {
+        "label": "Norman / Central OK",
+        "lat": 35.2226,
+        "lon": -97.4395
+      },
+      "defaultFuel": "FM1"
     },
     {
       "code": "NC",
@@ -178,7 +208,13 @@
         "Must obtain IBHS FORTIFIED Roof designation to unlock both grant disbursement and maximum carrier credit.",
         "Check whether your county falls under the $10,000 Barrier Island tier or $6,000 Coastal tier."
       ],
-      "officialUrl": "https://www.ncjua-nciua.org/"
+      "officialUrl": "https://www.ncjua-nciua.org/",
+      "weatherPoint": {
+        "label": "Wilmington / Coastal NC",
+        "lat": 34.2257,
+        "lon": -77.9447
+      },
+      "defaultFuel": "FM9"
     },
     {
       "code": "SC",
@@ -207,7 +243,13 @@
         "Eligible retrofits include FORTIFIED Roof, secondary water barriers, and opening protection.",
         "South Carolina also provides state tax credits for qualifying fortification supplies (up to $1,500/yr)."
       ],
-      "officialUrl": "https://doi.sc.gov/605/SC-Safe-Home"
+      "officialUrl": "https://doi.sc.gov/605/SC-Safe-Home",
+      "weatherPoint": {
+        "label": "Charleston / Coastal SC",
+        "lat": 32.7765,
+        "lon": -79.9311
+      },
+      "defaultFuel": "FM9"
     },
     {
       "code": "KY",
@@ -236,7 +278,13 @@
         "Insurers must also offer an optional endorsement to upgrade to FORTIFIED standards after a covered roof loss.",
         "Monitor funding rounds closely as initial state allocation is capped at $5 million."
       ],
-      "officialUrl": "https://insurance.ky.gov/"
+      "officialUrl": "https://insurance.ky.gov/",
+      "weatherPoint": {
+        "label": "Lexington / Central KY",
+        "lat": 38.0406,
+        "lon": -84.5037
+      },
+      "defaultFuel": "FM8"
     },
     {
       "code": "MS",
@@ -265,7 +313,13 @@
         "Income-qualified homeowners can apply for FHLB Dallas FORTIFIED Fund grants through member banks.",
         "Set grant input to $10,000 manually if state appropriations resume in 2027."
       ],
-      "officialUrl": "https://www.mid.ms.gov/"
+      "officialUrl": "https://www.mid.ms.gov/",
+      "weatherPoint": {
+        "label": "Gulfport / Coastal MS",
+        "lat": 30.3674,
+        "lon": -89.0928
+      },
+      "defaultFuel": "FM9"
     },
     {
       "code": "TX",
@@ -294,7 +348,13 @@
         "Class 4 impact-resistant shingle discounts vary significantly by carrier; always verify in writing before reroofing.",
         "Low-to-moderate income households may qualify for FHLB Dallas FORTIFIED grants via participating banks."
       ],
-      "officialUrl": "https://www.tdi.texas.gov/wind/"
+      "officialUrl": "https://www.tdi.texas.gov/wind/",
+      "weatherPoint": {
+        "label": "Austin / Hill Country WUI, TX",
+        "lat": 30.2672,
+        "lon": -97.7431
+      },
+      "defaultFuel": "FM2"
     },
     {
       "code": "CO",
@@ -323,7 +383,13 @@
         "Class 4 impact-resistant roofs also frequently qualify for hail credits along the Front Range.",
         "Check county-level programs (e.g., Boulder Wildfire Partners, Summit County) for local cost-share rebates."
       ],
-      "officialUrl": "https://doi.colorado.gov/"
+      "officialUrl": "https://doi.colorado.gov/",
+      "weatherPoint": {
+        "label": "Boulder Foothills WUI, CO",
+        "lat": 40.015,
+        "lon": -105.2705
+      },
+      "defaultFuel": "FM2"
     },
     {
       "code": "OR",
@@ -352,7 +418,13 @@
         "Effective Sept 1, 2026 (HB 2563), renewal notices must state your right to request up to 4 top rate-increase factors.",
         "Home hardening grants are distributed locally through OSFM community partners rather than a single state voucher."
       ],
-      "officialUrl": "https://dfr.oregon.gov/insure/home/storm/pages/wildfires.aspx"
+      "officialUrl": "https://dfr.oregon.gov/insure/home/storm/pages/wildfires.aspx",
+      "weatherPoint": {
+        "label": "Bend / Deschutes WUI, OR",
+        "lat": 44.0582,
+        "lon": -121.3153
+      },
+      "defaultFuel": "FM9"
     },
     {
       "code": "MT",
@@ -381,7 +453,13 @@
         "Under HB 533, admitted carriers must disclose your risk score, score range, vendor, and top negative factors within 30 days.",
         "Examples cited in statute include a 5-foot nonflammable perimeter, WUI code compliance, and resistant roofing."
       ],
-      "officialUrl": "https://csimt.gov/"
+      "officialUrl": "https://csimt.gov/",
+      "weatherPoint": {
+        "label": "Missoula WUI, MT",
+        "lat": 46.8721,
+        "lon": -113.994
+      },
+      "defaultFuel": "FM9"
     },
     {
       "code": "WA",
@@ -410,7 +488,13 @@
         "Document Class A roofing, mesh gutter guards, and cleared 5-ft zones to improve insurability in WUI ZIPs.",
         "Compare quotes across carriers, as wildfire risk scoring varies dramatically by insurer in WA."
       ],
-      "officialUrl": "https://www.insurance.wa.gov/"
+      "officialUrl": "https://www.insurance.wa.gov/",
+      "weatherPoint": {
+        "label": "Wenatchee / Chelan WUI, WA",
+        "lat": 47.4235,
+        "lon": -120.3103
+      },
+      "defaultFuel": "FM2"
     },
     {
       "code": "AR",
@@ -439,7 +523,13 @@
         "Income-qualified homeowners may check FHLB Dallas FORTIFIED Fund availability in the interim.",
         "Ask your agent whether UL 2218 Class 4 shingles or FORTIFIED Roof certification yields a better carrier credit today."
       ],
-      "officialUrl": "https://insurance.arkansas.gov/"
+      "officialUrl": "https://insurance.arkansas.gov/",
+      "weatherPoint": {
+        "label": "Little Rock / Central AR",
+        "lat": 34.7465,
+        "lon": -92.2896
+      },
+      "defaultFuel": "FM9"
     },
     {
       "code": "AK",

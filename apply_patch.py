@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Apply the E-E-A-T & Transparency patch overlay into an existing home-hardening-tracker directory."""
+"""Apply the Live NWS API + Rothermel (1972) Fire Physics patch into home-hardening-tracker."""
 
 import shutil
 import sys
@@ -33,7 +33,7 @@ def main() -> None:
     print("Next steps:")
     print(f"  cd {target}")
     print("  python build.py")
-    print('  git add . && git commit -m "Add E-E-A-T trust pages (About, Contact, Privacy, Terms)" && git push')
+    print('  git add . && git commit -m "Add Live NOAA/NWS alerts and Rothermel (1972) wildfire physics engine" && git push')
 
 
 if __name__ == "__main__":
