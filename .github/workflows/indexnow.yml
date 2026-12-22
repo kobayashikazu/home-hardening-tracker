@@ -1,0 +1,61 @@
+name: IndexNow Instant Indexing (Bing & Copilot)
+
+on:
+  push:
+    branches: [ main ]
+    paths:
+      - 'data/states.json'
+      - 'build.py'
+      - 'src/**'
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: 'Submission mode (all = full sitemap, diff = changed since HEAD~1)'
+        required: true
+        default: 'all'
+        type: choice
+        options:
+          - all
+          - diff
+      dry_run:
+        description: 'Dry run only (print payload without sending POST)'
+        required: false
+        default: false
+        type: boolean
+
+jobs:
+  submit-indexnow:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: Build static site & sitemap
+        run: python3 build.py
+
+      - name: Wait for Cloudflare Pages propagation & ping IndexNow
+        env:
+          # Optional overrides via GitHub Actions Secrets/Variables:
+          SITE_DOMAIN: ${{ vars.SITE_DOMAIN }}
+          INDEXNOW_KEY: ${{ secrets.INDEXNOW_KEY }}
+        run: |
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
+            DRY_FLAG=""
+            if [ "${{ inputs.dry_run }}" = "true" ]; then
+              DRY_FLAG="--dry-run"
+            fi
+            if [ "${{ inputs.mode }}" = "diff" ]; then
+              python3 scripts/indexnow_submit.py --since-commit HEAD~1 --wait-live 90 $DRY_FLAG
+            else
+              python3 scripts/indexnow_submit.py --all --wait-live 90 $DRY_FLAG
+            fi
+          else
+            # Give Cloudflare Pages a brief head start, then poll key file up to 90s
+            sleep 25
+            python3 scripts/indexnow_submit.py --since-commit "${{ github.event.before }}" --wait-live 90
+          fi

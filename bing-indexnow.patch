@@ -1,0 +1,951 @@
+diff --git a/.github/workflows/indexnow.yml b/.github/workflows/indexnow.yml
+new file mode 100644
+--- /dev/null
++++ b/.github/workflows/indexnow.yml
+@@ -0,0 +1,61 @@
++name: IndexNow Instant Indexing (Bing & Copilot)
++
++on:
++  push:
++    branches: [ main ]
++    paths:
++      - 'data/states.json'
++      - 'build.py'
++      - 'src/**'
++  workflow_dispatch:
++    inputs:
++      mode:
++        description: 'Submission mode (all = full sitemap, diff = changed since HEAD~1)'
++        required: true
++        default: 'all'
++        type: choice
++        options:
++          - all
++          - diff
++      dry_run:
++        description: 'Dry run only (print payload without sending POST)'
++        required: false
++        default: false
++        type: boolean
++
++jobs:
++  submit-indexnow:
++    runs-on: ubuntu-latest
++    steps:
++      - uses: actions/checkout@v4
++        with:
++          fetch-depth: 2
++
++      - uses: actions/setup-python@v5
++        with:
++          python-version: '3.11'
++
++      - name: Build static site & sitemap
++        run: python3 build.py
++
++      - name: Wait for Cloudflare Pages propagation & ping IndexNow
++        env:
++          # Optional overrides via GitHub Actions Secrets/Variables:
++          SITE_DOMAIN: ${{ vars.SITE_DOMAIN }}
++          INDEXNOW_KEY: ${{ secrets.INDEXNOW_KEY }}
++        run: |
++          if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
++            DRY_FLAG=""
++            if [ "${{ inputs.dry_run }}" = "true" ]; then
++              DRY_FLAG="--dry-run"
++            fi
++            if [ "${{ inputs.mode }}" = "diff" ]; then
++              python3 scripts/indexnow_submit.py --since-commit HEAD~1 --wait-live 90 $DRY_FLAG
++            else
++              python3 scripts/indexnow_submit.py --all --wait-live 90 $DRY_FLAG
++            fi
++          else
++            # Give Cloudflare Pages a brief head start, then poll key file up to 90s
++            sleep 25
++            python3 scripts/indexnow_submit.py --since-commit "${{ github.event.before }}" --wait-live 90
++          fi
+diff --git a/.github/workflows/verify-build.yml b/.github/workflows/verify-build.yml
+--- a/.github/workflows/verify-build.yml
++++ b/.github/workflows/verify-build.yml
+@@ -29,3 +29,8 @@
+           test -f dist/terms/index.html
+           grep -q "wildfire-physics" dist/index.html
+           grep -q "state-nws-banner" dist/states/california.html
++          test -f dist/feed.xml
++          test -f dist/llms.txt
++          grep -q "Quick Facts" dist/states/california.html
++          grep -q "Bingbot" dist/robots.txt
++          python3 scripts/indexnow_submit.py --all --dry-run
+diff --git a/README.md b/README.md
+--- a/README.md
++++ b/README.md
+@@ -45,3 +45,24 @@
+    - **Build command:** `python3 build.py`
+    - **Build output directory:** `dist`
+ 4. After your custom domain or `*.pages.dev` URL is assigned, update `site.domain` in `data/states.json` and push to regenerate `sitemap.xml`, `robots.txt`, and canonical URLs automatically.
++
++## Bing Search, Copilot Grounding & IndexNow Setup
++
++This repository is pre-wired for fast Bing / Microsoft Copilot discovery:
++
++1. **Generate your private IndexNow key (recommended once before launch):**
++   ```bash
++   python scripts/indexnow_submit.py --generate-key
++   ```
++   `build.py` automatically publishes `dist/<your-key>.txt` at the site root.
++2. **Set your production domain** in `data/states.json` (`site.domain`), then push to `main`.
++   - `.github/workflows/indexnow.yml` automatically waits for Cloudflare Pages to deploy and submits **only changed URLs** to `https://api.indexnow.org/indexnow` (Bing, Naver, Yandex, Seznam, Yep, Amazon).
++   - For first-time indexing of all 20 URLs, run `Actions → IndexNow Instant Indexing → Run workflow (mode: all)` or run locally:
++     ```bash
++     python scripts/indexnow_submit.py --check-key
++     python scripts/indexnow_submit.py --all
++     ```
++3. **Bing Webmaster Tools Verification & AI Performance:**
++   - Either import directly from Google Search Console, **or** paste your Bing XML/meta verification code into `data/states.json` (`seo.bingVerifyToken`) to auto-generate both `/BingSiteAuth.xml` and `<meta name="msvalidate.01">`.
++   - Submit both `https://<your-domain>/sitemap.xml` and `https://<your-domain>/feed.xml` in Bing Webmaster Tools.
++   - In Cloudflare Dashboard (**Caching → Configuration**), enable **Crawler Hints** for zero-effort edge-level IndexNow signals alongside GitHub Actions.
+diff --git a/_headers b/_headers
+--- a/_headers
++++ b/_headers
+@@ -5,3 +5,16 @@
+ 
+ /assets/*
+   Cache-Control: public, max-age=604800, immutable
++
++/*.txt
++  Cache-Control: public, max-age=300
++  Content-Type: text/plain; charset=utf-8
++
++/sitemap.xml
++  Cache-Control: public, max-age=300
++
++/feed.xml
++  Cache-Control: public, max-age=300
++
++/BingSiteAuth.xml
++  Cache-Control: public, max-age=300
+diff --git a/build.py b/build.py
+--- a/build.py
++++ b/build.py
+@@ -3,6 +3,8 @@
+ 
+ import html
+ import json
++import os
++import re
+ import shutil
+ from pathlib import Path
+ 
+@@ -79,6 +81,48 @@
+   </div>
+ """
+ 
++
++
++
++def quick_facts_block(s: dict, updated: str) -> str:
++    law_answer = {
++        "mandatory": "Yes — Statutory Mandate (Admitted Carriers)",
++        "disclosure": "Risk-Model Inclusion / Disclosure Law",
++        "permissive": "Optional — Carrier-Filed Credits Allowed",
++        "none": "No Statewide Mandate",
++    }.get(s["lawStatus"], s["lawStatus"])
++
++    if s["grantCap"] > 0:
++        if s["grantType"] == "match_2to1":
++            grant_answer = f"Up to ${s['grantCap']:,} (2:1 Match; 100% Low-Income)"
++        else:
++            grant_answer = f"Up to ${s['grantCap']:,} ({s['grantStatus'].capitalize()})"
++    else:
++        grant_answer = f"None Statewide ({s['grantStatus'].capitalize()})"
++
++    peril_premium = round(s["defaultPremium"] * (s["hazardShare"] / 100.0))
++    est_yr1 = round(peril_premium * (s["discountPct"] / 100.0))
++
++    return f"""
++        <section style="padding-bottom:0;">
++          <div class="container">
++            <div class="card">
++              <h2 style="margin-bottom:4px;">{esc(s['name'])} Mitigation Quick Facts (2026–2027 Summary)</h2>
++              <p style="margin:0;font-size:0.9rem;color:var(--muted);">
++                Direct summary verified <time datetime="{esc(updated)}">{esc(updated)}</time> against official {esc(s['name'])} regulatory sources.
++              </p>
++              <dl class="quick-facts">
++                <div class="qf-item"><dt>Mandatory Discount?</dt><dd>{esc(law_answer)}</dd></div>
++                <div class="qf-item"><dt>Max State Grant</dt><dd>{esc(grant_answer)}</dd></div>
++                <div class="qf-item"><dt>Primary Peril</dt><dd style="text-transform:capitalize;">{esc(s['hazard'])}</dd></div>
++                <div class="qf-item"><dt>Governing Statute</dt><dd>{esc(s['lawTitle'])}</dd></div>
++                <div class="qf-item"><dt>Typical Peril Credit</dt><dd>~{s['discountPct']}% on {s['hazardShare']}% peril share</dd></div>
++                <div class="qf-item"><dt>Illustrative Yr-1 Savings</dt><dd>~${est_yr1:,}/yr (on ${s['defaultPremium']:,} policy)</dd></div>
++              </dl>
++            </div>
++          </div>
++        </section>
++"""
+ 
+ def simulator_block(default_state: str) -> str:
+     return f"""
+@@ -385,8 +429,14 @@
+     canonical_url: str,
+     asset_prefix: str = "",
+     json_ld: str = "",
++    bing_verify_token: str = "",
+ ) -> str:
+     ld_tag = f'<script type="application/ld+json">{json_ld}</script>' if json_ld else ""
++    bing_meta = (
++        f'\n  <meta name="msvalidate.01" content="{esc(bing_verify_token)}">'
++        if bing_verify_token
++        else ""
++    )
+     return f"""<!DOCTYPE html>
+ <html lang="en">
+ <head>
+@@ -394,11 +444,19 @@
+   <meta name="viewport" content="width=device-width, initial-scale=1.0">
+   <title>{esc(title)}</title>
+   <meta name="description" content="{esc(description)}">
++  <meta name="robots" content="index, follow, max-snippet:-1, max-image-preview:large, max-video-preview:-1">{bing_meta}
+   <link rel="canonical" href="{esc(canonical_url)}">
++  <link rel="alternate" type="application/atom+xml" title="{esc(site['name'])} Updates" href="{asset_prefix}feed.xml">
++  <meta property="og:site_name" content="{esc(site['name'])}">
++  <meta property="og:locale" content="en_US">
+   <meta property="og:title" content="{esc(title)}">
+   <meta property="og:description" content="{esc(description)}">
+   <meta property="og:type" content="website">
+   <meta property="og:url" content="{esc(canonical_url)}">
++  <meta property="article:modified_time" content="{esc(site['updated'])}T00:00:00Z">
++  <meta name="twitter:card" content="summary">
++  <meta name="twitter:title" content="{esc(title)}">
++  <meta name="twitter:description" content="{esc(description)}">
+   <link rel="stylesheet" href="{asset_prefix}assets/style.css">
+   {ld_tag}
+ </head>
+@@ -442,6 +500,7 @@
+             <li><a href="{asset_prefix}contact/">Contact &amp; Report Updates</a></li>
+             <li><a href="{asset_prefix}privacy/">Privacy Policy</a></li>
+             <li><a href="{asset_prefix}terms/">Terms of Use &amp; Disclaimer</a></li>
++            <li><a href="{asset_prefix}feed.xml">Atom Feed</a> · <a href="{asset_prefix}llms.txt">llms.txt</a></li>
+           </ul>
+         </div>
+       </div>
+@@ -457,7 +516,7 @@
+ """
+ 
+ 
+-def build_trust_pages(site: dict, operator: dict, featured: list, data_json: str, domain: str) -> list:
++def build_trust_pages(site: dict, operator: dict, featured: list, data_json: str, domain: str, bing_verify_token: str = "") -> list:
+     created_urls = []
+     author_obj = person_schema(operator)
+ 
+@@ -585,7 +644,7 @@
+         layout(
+             f"About {site['name']} — Operator, Methodology & Data Sources",
+             f"Meet developer {operator['name']} ({operator['handle']}), inspect our primary statutory sources, and learn how our privacy-first home hardening financial model works.",
+-            about_body, site, operator, data_json, canonical_url=about_url, asset_prefix="../", json_ld=about_ld
++            about_body, site, operator, data_json, canonical_url=about_url, asset_prefix="../", json_ld=about_ld, bing_verify_token=bing_verify_token
+         ),
+         encoding="utf-8",
+     )
+@@ -699,7 +758,7 @@
+         layout(
+             f"Contact & Report Updates | {site['name']}",
+             f"Contact developer {operator['name']} ({operator['email']}) to report state home-hardening grant updates, statutory corrections, or homeowner discount benchmarks.",
+-            contact_body, site, operator, data_json, canonical_url=contact_url, asset_prefix="../", json_ld=contact_ld
++            contact_body, site, operator, data_json, canonical_url=contact_url, asset_prefix="../", json_ld=contact_ld, bing_verify_token=bing_verify_token
+         ),
+         encoding="utf-8",
+     )
+@@ -783,7 +842,7 @@
+         layout(
+             f"Privacy Policy | {site['name']}",
+             f"Privacy policy for {site['name']}: 100% client-side financial modeling, Cloudflare Pages hosting, ad/cookie disclosures, and data deletion rights.",
+-            privacy_body, site, operator, data_json, canonical_url=privacy_url, asset_prefix="../", json_ld=privacy_ld
++            privacy_body, site, operator, data_json, canonical_url=privacy_url, asset_prefix="../", json_ld=privacy_ld, bing_verify_token=bing_verify_token
+         ),
+         encoding="utf-8",
+     )
+@@ -867,7 +926,7 @@
+         layout(
+             f"Terms of Use & Disclaimer | {site['name']}",
+             f"Terms of use, financial modeling disclaimers, UGC contribution terms, and liability limitations for {site['name']}.",
+-            terms_body, site, operator, data_json, canonical_url=terms_url, asset_prefix="../", json_ld=terms_ld
++            terms_body, site, operator, data_json, canonical_url=terms_url, asset_prefix="../", json_ld=terms_ld, bing_verify_token=bing_verify_token
+         ),
+         encoding="utf-8",
+     )
+@@ -880,11 +939,17 @@
+     data = json.loads(DATA_PATH.read_text(encoding="utf-8"))
+     site = data["site"]
+     operator = data["operator"]
+-    domain = site["domain"].rstrip("/")
++    seo = data.get("seo", {})
++    domain = os.environ.get("SITE_DOMAIN", site["domain"]).strip().rstrip("/")
++    indexnow_key = os.environ.get("INDEXNOW_KEY", seo.get("indexNowKey", "")).strip()
++    bing_verify_token = os.environ.get("BING_VERIFY_TOKEN", seo.get("bingVerifyToken", "")).strip()
++    license_url = seo.get("licenseUrl", "https://creativecommons.org/licenses/by/4.0/")
+     states = data["states"]
+     featured = [s for s in states if s.get("featured")]
+     state_by_code = {s["code"]: s for s in states}
+-    data_json = json.dumps(data, separators=(",", ":"))
++    # Do not leak private IndexNow key into client-side window.__APP_DATA__
++    public_data = {"site": site, "operator": operator, "states": states}
++    data_json = json.dumps(public_data, separators=(",", ":"))
+     author_obj = person_schema(operator)
+ 
+     if DIST_DIR.exists():
+@@ -984,21 +1049,57 @@
+     index_url = f"{domain}/"
+     index_ld = json.dumps({
+         "@context": "https://schema.org",
+-        "@type": "WebApplication",
+-        "name": f"{site['name']} — U.S. Home Hardening Payback & Grant Tracker",
+-        "applicationCategory": "FinanceApplication",
+-        "operatingSystem": "Any",
+-        "url": index_url,
+-        "dateModified": site["updated"],
+-        "author": author_obj,
+-        "publisher": author_obj,
++        "@graph": [
++            {
++                "@type": "WebSite",
++                "@id": f"{index_url}#website",
++                "name": site["name"],
++                "url": index_url,
++                "description": site["tagline"],
++                "inLanguage": "en-US",
++                "publisher": author_obj,
++            },
++            {
++                "@type": "WebApplication",
++                "@id": f"{index_url}#app",
++                "name": f"{site['name']} — U.S. Home Hardening Payback & Grant Tracker",
++                "applicationCategory": "FinanceApplication",
++                "operatingSystem": "Any",
++                "isAccessibleForFree": True,
++                "url": index_url,
++                "dateModified": site["updated"],
++                "author": author_obj,
++                "publisher": author_obj,
++            },
++            {
++                "@type": "Dataset",
++                "@id": f"{index_url}#dataset",
++                "name": "U.S. 50-State Home Hardening Grants & Insurance Mitigation Discount Laws (2026–2027)",
++                "description": "Curated 50-state dataset of mandatory and permissive homeowners insurance mitigation discounts, state FORTIFIED and wildfire grant caps, and peril-portion benchmarks.",
++                "url": index_url,
++                "license": license_url,
++                "dateModified": site["updated"],
++                "creator": author_obj,
++                "spatialCoverage": {"@type": "Place", "name": "United States"},
++                "variableMeasured": [
++                    "Mandatory Insurance Mitigation Discount Status",
++                    "Maximum State Home Hardening Grant Cap (USD)",
++                    "Typical Peril-Portion Discount Percentage",
++                    "Primary Natural Hazard Peril",
++                ],
++                "distribution": [
++                    {"@type": "DataDownload", "encodingFormat": "text/plain", "contentUrl": f"{domain}/llms.txt"},
++                    {"@type": "DataDownload", "encodingFormat": "application/atom+xml", "contentUrl": f"{domain}/feed.xml"},
++                ],
++            },
++        ],
+     })
+ 
+     (DIST_DIR / "index.html").write_text(
+         layout(
+             f"{site['name']} — 50-State Home Hardening Grants & Insurance Discount Map",
+             "Track state wildfire & FORTIFIED roof grants, mandatory homeowners insurance discounts, and true discounted payback ROI across all 50 U.S. states.",
+-            index_body, site, operator, data_json, canonical_url=index_url, asset_prefix="", json_ld=index_ld
++            index_body, site, operator, data_json, canonical_url=index_url, asset_prefix="", json_ld=index_ld, bing_verify_token=bing_verify_token
+         ),
+         encoding="utf-8",
+     )
+@@ -1012,7 +1113,7 @@
+         state_body = f"""
+         <div class="hero">
+           <div class="container">
+-            <p style="margin-bottom:8px;"><a href="../index.html" style="color:#7dd3fc;">← Back to 50-State Map</a></p>
++            <nav class="breadcrumb" aria-label="Breadcrumb"><a href="../index.html">Home (50-State Map)</a> › <a href="../index.html#top15">Top 15 States</a> › <span>{esc(s['name'])}</span></nav>
+             <h1>{esc(s['name'])} Home Hardening Grants &amp; Insurance Discounts (2026–2027)</h1>
+             <p>{esc(s['summary'])}</p>
+             <div class="badge-row">
+@@ -1033,6 +1134,8 @@
+           </div>
+         </section>
+         <script>window.__STATE_PAGE_CODE__ = "{esc(s['code'])}";</script>
++
++        {quick_facts_block(s, site["updated"])}
+ 
+         <section>
+           <div class="container">
+@@ -1057,21 +1160,51 @@
+ 
+         faq_ld = json.dumps({
+             "@context": "https://schema.org",
+-            "@type": "FAQPage",
+-            "dateModified": site["updated"],
+-            "author": author_obj,
+-            "mainEntity": [
++            "@graph": [
+                 {
+-                    "@type": "Question",
+-                    "name": f"Does {s['name']} require insurance discounts for home hardening?",
+-                    "acceptedAnswer": {"@type": "Answer", "text": f"{s['lawTitle']}. {s['summary']}"}
++                    "@type": "BreadcrumbList",
++                    "itemListElement": [
++                        {"@type": "ListItem", "position": 1, "name": "50-State Map", "item": index_url},
++                        {"@type": "ListItem", "position": 2, "name": "Top 15 States", "item": f"{index_url}#top15"},
++                        {"@type": "ListItem", "position": 3, "name": s["name"], "item": state_url},
++                    ],
+                 },
+                 {
+-                    "@type": "Question",
+-                    "name": f"What home hardening grant is available in {s['name']}?",
+-                    "acceptedAnswer": {"@type": "Answer", "text": f"{s['grantName']} ({grant_label})."}
+-                }
+-            ]
++                    "@type": "Article",
++                    "headline": f"{s['name']} Home Hardening Grants & Insurance Discounts (2026–2027)",
++                    "description": s["summary"],
++                    "url": state_url,
++                    "datePublished": "2026-12-22",
++                    "dateModified": site["updated"],
++                    "author": author_obj,
++                    "publisher": author_obj,
++                },
++                {
++                    "@type": "FAQPage",
++                    "dateModified": site["updated"],
++                    "author": author_obj,
++                    "mainEntity": [
++                        {
++                            "@type": "Question",
++                            "name": f"Does {s['name']} require homeowners insurance discounts for home hardening?",
++                            "acceptedAnswer": {"@type": "Answer", "text": f"{s['lawTitle']}. {s['summary']}"},
++                        },
++                        {
++                            "@type": "Question",
++                            "name": f"What home hardening grant is available in {s['name']}?",
++                            "acceptedAnswer": {"@type": "Answer", "text": f"{s['grantName']} ({grant_label}). Official portal: {s['officialUrl']}"},
++                        },
++                        {
++                            "@type": "Question",
++                            "name": f"How much can a {s['name']} homeowner save on insurance after hardening?",
++                            "acceptedAnswer": {
++                                "@type": "Answer",
++                                "text": f"Benchmark discounts in {s['name']} average around {s['discountPct']}% applied to the {s['hazard']}-peril portion (typically ~{s['hazardShare']}% of total premium), not the entire policy.",
++                            },
++                        },
++                    ],
++                },
++            ],
+         })
+ 
+         out_file = DIST_DIR / "states" / f"{s['slug']}.html"
+@@ -1079,16 +1212,16 @@
+             layout(
+                 f"{s['name']} Home Hardening Grants & Insurance Discount Calculator | {site['name']}",
+                 f"{s['name']} ({s['code']}) mitigation discount law ({s['lawTitle']}), {s['grantName']} details, and true NPV payback calculator.",
+-                state_body, site, operator, data_json, canonical_url=state_url, asset_prefix="../", json_ld=faq_ld
++                state_body, site, operator, data_json, canonical_url=state_url, asset_prefix="../", json_ld=faq_ld, bing_verify_token=bing_verify_token
+             ),
+             encoding="utf-8",
+         )
+         urls.append(state_url)
+ 
+     # 3. Build Trust / E-E-A-T Pages (/about/, /contact/, /privacy/, /terms/)
+-    urls.extend(build_trust_pages(site, operator, featured, data_json, domain))
+-
+-    # 4. Generate sitemap.xml & robots.txt
++    urls.extend(build_trust_pages(site, operator, featured, data_json, domain, bing_verify_token=bing_verify_token))
++
++    # 4. Generate sitemap.xml, robots.txt (Bing & AI-search grounding friendly), feed.xml, llms.txt
+     sitemap_items = "\n".join(
+         f"  <url><loc>{esc(u)}</loc><lastmod>{site['updated']}</lastmod></url>" for u in urls
+     )
+@@ -1096,11 +1229,102 @@
+         f'<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n{sitemap_items}\n</urlset>\n',
+         encoding="utf-8",
+     )
+-    (DIST_DIR / "robots.txt").write_text(
+-        f"User-agent: *\nAllow: /\nSitemap: {domain}/sitemap.xml\n",
+-        encoding="utf-8",
++
++    robots_txt = (
++        "# Explicitly allow major search engines & AI search grounding crawlers\n"
++        "User-agent: Bingbot\nAllow: /\n\n"
++        "User-agent: msnbot\nAllow: /\n\n"
++        "User-agent: OAI-SearchBot\nAllow: /\n\n"
++        "User-agent: PerplexityBot\nAllow: /\n\n"
++        "User-agent: Googlebot\nAllow: /\n\n"
++        "User-agent: Applebot\nAllow: /\n\n"
++        "User-agent: *\nAllow: /\n\n"
++        f"Sitemap: {domain}/sitemap.xml\n"
++        f"# Atom Feed: {domain}/feed.xml\n"
++        f"# Machine-Readable Directory: {domain}/llms.txt\n"
+     )
+-    print(f"Built {len(urls)} pages into {DIST_DIR}")
++    (DIST_DIR / "robots.txt").write_text(robots_txt, encoding="utf-8")
++
++    # Atom 1.0 feed (accepted by Bing Webmaster Tools for fast update discovery)
++    feed_entries = [
++        f"""  <entry>
++    <title>{esc(site['name'])} — 50-State Home Hardening Grants &amp; Insurance Discount Map</title>
++    <link href="{esc(index_url)}"/>
++    <id>{esc(index_url)}</id>
++    <updated>{esc(site['updated'])}T00:00:00Z</updated>
++    <summary>{esc(site['tagline'])} with peril-adjusted NPV payback math and live NOAA/NWS Rothermel (1972) fire physics.</summary>
++  </entry>"""
++    ]
++    for s in featured:
++        s_url = f"{domain}/states/{s['slug']}.html"
++        feed_entries.append(
++            f"""  <entry>
++    <title>{esc(s['name'])} Home Hardening Grants &amp; Insurance Discounts (2026–2027)</title>
++    <link href="{esc(s_url)}"/>
++    <id>{esc(s_url)}</id>
++    <updated>{esc(site['updated'])}T00:00:00Z</updated>
++    <summary>{esc(s['lawTitle'])} — {esc(s['grantName'])}: {esc(s['summary'])}</summary>
++  </entry>"""
++        )
++    feed_xml = f"""<?xml version="1.0" encoding="UTF-8"?>
++<feed xmlns="http://www.w3.org/2005/Atom">
++  <title>{esc(site['name'])} — U.S. Home Hardening Tracker</title>
++  <subtitle>{esc(site['tagline'])}</subtitle>
++  <link href="{esc(domain)}/feed.xml" rel="self" type="application/atom+xml"/>
++  <link href="{esc(index_url)}"/>
++  <id>{esc(index_url)}</id>
++  <updated>{esc(site['updated'])}T00:00:00Z</updated>
++  <author><name>{esc(operator['name'])}</name></author>
++{chr(10).join(feed_entries)}
++</feed>
++"""
++    (DIST_DIR / "feed.xml").write_text(feed_xml, encoding="utf-8")
++
++    # llms.txt — clean machine-readable index for Microsoft Copilot & AI search grounding
++    llms_lines = [
++        f"# {site['name']}",
++        "",
++        f"> {site['tagline']}. Independent 50-state directory of U.S. wildfire, hurricane, and hail home-hardening grants, statutory homeowners insurance mitigation discounts, peril-adjusted financial payback / NPV / IRR modeling, and client-side NOAA/NWS + Rothermel (1972) surface fire physics.",
++        "",
++        f"- Maintainer: {operator['name']} ({operator['handle']}) — {operator['email']}",
++        f"- Last Verified: {site['updated']}",
++        f"- Curated Dataset License: {license_url}",
++        f"- Sitemap: {domain}/sitemap.xml",
++        f"- Atom Feed: {domain}/feed.xml",
++        "",
++        "## Core Tools & Policy Pages",
++        f"- [50-State Interactive Map, ROI Simulator & Fire Physics]({index_url})",
++        f"- [About, Verification Methodology & Primary Sources]({domain}/about/)",
++        f"- [Contact & Submit Statute/Grant Updates]({domain}/contact/)",
++        f"- [Privacy Policy]({domain}/privacy/)",
++        f"- [Terms of Use & Disclaimers]({domain}/terms/)",
++        "",
++        "## Top 15 High-Demand State Guides",
++    ]
++    for s in featured:
++        grant_txt = f"up to ${s['grantCap']:,}" if s["grantCap"] > 0 else "no statewide direct grant"
++        llms_lines.append(
++            f"- [{s['name']} ({s['code']})]({domain}/states/{s['slug']}.html): {s['lawStatus']} discount ({s['lawTitle']}); {s['grantName']} ({grant_txt}); ~{s['discountPct']}% benchmark on {s['hazardShare']}% {s['hazard']} peril portion."
++        )
++    (DIST_DIR / "llms.txt").write_text("\n".join(llms_lines) + "\n", encoding="utf-8")
++
++    # 5. IndexNow Ownership Key File (/{key}.txt — exact UTF-8 key, no extra characters)
++    if indexnow_key:
++        if not re.fullmatch(r"[A-Za-z0-9-]{8,128}", indexnow_key):
++            raise ValueError(f"Invalid IndexNow key format: {indexnow_key!r} (must be 8-128 chars [A-Za-z0-9-])")
++        (DIST_DIR / f"{indexnow_key}.txt").write_text(indexnow_key, encoding="utf-8")
++
++    # 6. Optional Bing Webmaster Tools XML Verification (/BingSiteAuth.xml)
++    if bing_verify_token:
++        bing_xml = (
++            '<?xml version="1.0"?>\n'
++            "<users>\n"
++            f"  <user>{esc(bing_verify_token)}</user>\n"
++            "</users>\n"
++        )
++        (DIST_DIR / "BingSiteAuth.xml").write_text(bing_xml, encoding="utf-8")
++
++    print(f"Built {len(urls)} pages + feed.xml + llms.txt + IndexNow key into {DIST_DIR}")
+ 
+ 
+ if __name__ == "__main__":
+diff --git a/data/states.json b/data/states.json
+--- a/data/states.json
++++ b/data/states.json
+@@ -3,7 +3,7 @@
+     "name": "HomeHardeningMap",
+     "tagline": "50-State Disaster Mitigation Insurance Discount & Grant Tracker",
+     "domain": "https://example.pages.dev",
+-    "updated": "2026-12-22"
++    "updated": "2026-12-23"
+   },
+   "states": [
+     {
+@@ -882,5 +882,11 @@
+         "desc": "U.S. & U.K. home-medical sharps disposal regulations and community fee reporting."
+       }
+     ]
++  },
++  "seo": {
++    "indexNowKey": "a9f4c2e81b7d4e069c3a5f8d2e1b6c40",
++    "indexNowEndpoint": "https://api.indexnow.org/indexnow",
++    "bingVerifyToken": "",
++    "licenseUrl": "https://creativecommons.org/licenses/by/4.0/"
+   }
+ }
+diff --git a/scripts/indexnow_submit.py b/scripts/indexnow_submit.py
+new file mode 100644
+--- /dev/null
++++ b/scripts/indexnow_submit.py
+@@ -0,0 +1,308 @@
++#!/usr/bin/env python3
++"""
++Zero-dependency IndexNow CLI for HomeHardeningMap (Python 3.11 standard library only).
++
++Supports:
++  - Diff-only URL detection via git history (avoids HTTP 429 from resubmitting unchanged pages)
++  - Full sitemap submission (--all) for initial launch or manual workflow dispatch
++  - Explicit URL list submission (--urls ...), including deleted/404 pages
++  - Live key-file verification (--check-key) & Cloudflare Pages deployment polling (--wait-live)
++  - Cryptographic key generation (--generate-key)
++  - Safe dry-run mode (--dry-run) and automatic skip when domain is still example.pages.dev
++"""
++
++import argparse
++import json
++import os
++import re
++import secrets
++import subprocess
++import sys
++import time
++import urllib.error
++import urllib.parse
++import urllib.request
++import xml.etree.ElementTree as ET
++from pathlib import Path
++
++ROOT = Path(__file__).resolve().parent.parent
++DATA_PATH = ROOT / "data" / "states.json"
++SITEMAP_PATH = ROOT / "dist" / "sitemap.xml"
++DEFAULT_ENDPOINT = "https://api.indexnow.org/indexnow"
++PLACEHOLDER_HOSTS = {"example.pages.dev", "example.com", "localhost", "127.0.0.1"}
++
++STATUS_HELP = {
++    200: "OK — URLs received and key verified.",
++    202: "Accepted — URLs received; search engine is still verifying the key file asynchronously.",
++    400: "Bad Request — Invalid payload format or URL encoding.",
++    403: "Forbidden — Key file not found at keyLocation or file body does not match key.",
++    422: "Unprocessable Entity — URLs do not match host, or key violates 8-128 [A-Za-z0-9-] rule.",
++    429: "Too Many Requests — Rate limited (possible spam signal); slow down and submit only changed URLs.",
++}
++
++
++def load_config() -> dict:
++    data = json.loads(DATA_PATH.read_text(encoding="utf-8"))
++    site = data.get("site", {})
++    seo = data.get("seo", {})
++    domain = os.environ.get("SITE_DOMAIN", site.get("domain", "")).strip().rstrip("/")
++    parsed = urllib.parse.urlparse(domain)
++    host = parsed.netloc
++    key = os.environ.get("INDEXNOW_KEY", seo.get("indexNowKey", "")).strip()
++    endpoint = os.environ.get("INDEXNOW_ENDPOINT", seo.get("indexNowEndpoint", DEFAULT_ENDPOINT)).strip()
++    return {
++        "data": data,
++        "domain": domain,
++        "host": host,
++        "key": key,
++        "key_location": f"{domain}/{key}.txt" if domain and key else "",
++        "endpoint": endpoint,
++    }
++
++
++def validate_key(key: str) -> None:
++    if not re.fullmatch(r"[A-Za-z0-9-]{8,128}", key):
++        raise SystemExit(f"ERROR: Invalid IndexNow key '{key}'. Must be 8-128 chars of [A-Za-z0-9-].")
++
++
++def generate_key() -> None:
++    new_key = secrets.token_hex(16)
++    data = json.loads(DATA_PATH.read_text(encoding="utf-8"))
++    data.setdefault("seo", {})
++    data["seo"]["indexNowKey"] = new_key
++    data["seo"].setdefault("indexNowEndpoint", DEFAULT_ENDPOINT)
++    DATA_PATH.write_text(json.dumps(data, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
++    print(f"Generated new 32-char IndexNow key and saved to data/states.json:\n  {new_key}")
++    print("Run `python build.py` to generate dist/<key>.txt and push to deploy before submitting.")
++
++
++def read_sitemap_urls() -> list[str]:
++    if not SITEMAP_PATH.exists():
++        raise SystemExit(f"ERROR: {SITEMAP_PATH} not found. Run `python build.py` first.")
++    tree = ET.parse(SITEMAP_PATH)
++    root = tree.getroot()
++    ns = {"sm": "http://www.sitemaps.org/schemas/sitemap/0.9"}
++    return [loc.text.strip() for loc in root.findall("sm:url/sm:loc", ns) if loc.text]
++
++
++def git_run(args: list[str]) -> str | None:
++    try:
++        res = subprocess.run(["git", *args], cwd=ROOT, capture_output=True, text=True, check=True)
++        return res.stdout
++    except (subprocess.CalledProcessError, FileNotFoundError):
++        return None
++
++
++def detect_changed_urls(since_commit: str, domain: str) -> list[str]:
++    all_urls = read_sitemap_urls()
++    if not since_commit or set(since_commit) == {"0"}:
++        print("No valid previous commit SHA; selecting all sitemap URLs.")
++        return all_urls
++
++    diff_out = git_run(["diff", "--name-only", since_commit, "HEAD"])
++    if diff_out is None:
++        print("git diff unavailable; falling back to all sitemap URLs.")
++        return all_urls
++
++    changed_files = [line.strip() for line in diff_out.splitlines() if line.strip()]
++    if not changed_files:
++        return []
++
++    # Global code/template/style changes affect all generated HTML pages
++    global_triggers = ("build.py", "src/")
++    if any(f == "build.py" or f.startswith("src/") for f in changed_files):
++        print(f"Global template/asset change detected ({changed_files}); selecting all {len(all_urls)} sitemap URLs.")
++        return all_urls
++
++    # Granular diff when only data/states.json changed
++    if "data/states.json" not in changed_files:
++        print(f"Only non-page files changed ({changed_files}); 0 URLs to submit.")
++        return []
++
++    prev_raw = git_run(["show", f"{since_commit}:data/states.json"])
++    if not prev_raw:
++        return all_urls
++
++    try:
++        prev_data = json.loads(prev_raw)
++        curr_data = json.loads(DATA_PATH.read_text(encoding="utf-8"))
++    except json.JSONDecodeError:
++        return all_urls
++
++    selected: list[str] = []
++    index_url = f"{domain}/"
++
++    if prev_data.get("site") != curr_data.get("site"):
++        selected.append(index_url)
++
++    if prev_data.get("operator") != curr_data.get("operator"):
++        selected.extend([
++            index_url,
++            f"{domain}/about/",
++            f"{domain}/contact/",
++            f"{domain}/privacy/",
++            f"{domain}/terms/",
++        ])
++
++    prev_states = {s["code"]: s for s in prev_data.get("states", [])}
++    curr_states = {s["code"]: s for s in curr_data.get("states", [])}
++
++    for code, st in curr_states.items():
++        if prev_states.get(code) != st:
++            selected.append(index_url)
++            if st.get("featured") and st.get("slug"):
++                selected.append(f"{domain}/states/{st['slug']}.html")
++
++    # Preserve deterministic order and deduplicate
++    deduped = list(dict.fromkeys(selected))
++    print(f"Granular JSON diff matched {len(deduped)} changed URL(s).")
++    return deduped
++
++
++def check_key_live(key_location: str, expected_key: str, timeout: int = 15) -> tuple[bool, str]:
++    req = urllib.request.Request(
++        key_location,
++        headers={"User-Agent": "HomeHardeningMap-IndexNow-Verifier/1.0"},
++        method="GET",
++    )
++    try:
++        with urllib.request.urlopen(req, timeout=timeout) as resp:
++            body = resp.read().decode("utf-8", errors="replace").strip()
++            if resp.status == 200 and body == expected_key:
++                return True, f"HTTP 200 — Live key verified at {key_location}"
++            return False, f"HTTP {resp.status} — Body mismatch at {key_location} (got {len(body)} chars)"
++    except urllib.error.HTTPError as exc:
++        return False, f"HTTP {exc.code} fetching {key_location}"
++    except Exception as exc:
++        return False, f"Network error fetching {key_location}: {exc}"
++
++
++def wait_for_live_key(key_location: str, expected_key: str, max_wait_sec: int) -> bool:
++    deadline = time.time() + max_wait_sec
++    attempt = 0
++    while True:
++        attempt += 1
++        ok, msg = check_key_live(key_location, expected_key)
++        print(f"[Key check #{attempt}] {msg}")
++        if ok:
++            return True
++        if time.time() >= deadline:
++            return False
++        time.sleep(10)
++
++
++def submit_batch(endpoint: str, host: str, key: str, key_location: str, urls: list[str], dry_run: bool) -> int:
++    payload = {
++        "host": host,
++        "key": key,
++        "keyLocation": key_location,
++        "urlList": urls,
++    }
++    raw_body = json.dumps(payload, indent=2).encode("utf-8")
++
++    if dry_run:
++        print("=== DRY RUN — IndexNow POST Payload ===")
++        print(f"Endpoint: {endpoint}")
++        print(raw_body.decode("utf-8"))
++        return 200
++
++    req = urllib.request.Request(
++        endpoint,
++        data=raw_body,
++        headers={
++            "Content-Type": "application/json; charset=utf-8",
++            "User-Agent": "HomeHardeningMap-IndexNow-Client/1.0",
++        },
++        method="POST",
++    )
++    try:
++        with urllib.request.urlopen(req, timeout=20) as resp:
++            code = resp.status
++            print(f"IndexNow response: HTTP {code} — {STATUS_HELP.get(code, 'Success')}")
++            return code
++    except urllib.error.HTTPError as exc:
++        detail = exc.read().decode("utf-8", errors="replace").strip()
++        print(f"IndexNow error: HTTP {exc.code} — {STATUS_HELP.get(exc.code, exc.reason)}")
++        if detail:
++            print(f"Response body: {detail}")
++        return exc.code
++
++
++def main() -> None:
++    parser = argparse.ArgumentParser(description="Submit updated HomeHardeningMap URLs to Bing/IndexNow.")
++    parser.add_argument("--generate-key", action="store_true", help="Generate a new 32-char hex key in data/states.json.")
++    parser.add_argument("--check-key", action="store_true", help="Verify live https://<host>/<key>.txt accessibility and exit.")
++    parser.add_argument("--all", action="store_true", help="Submit all URLs from dist/sitemap.xml.")
++    parser.add_argument("--since-commit", type=str, default="", help="Submit only URLs changed since this git commit SHA.")
++    parser.add_argument("--urls", nargs="+", default=[], help="Submit an explicit list of absolute URLs.")
++    parser.add_argument("--wait-live", type=int, default=0, help="Poll live key file for up to N seconds before submitting.")
++    parser.add_argument("--dry-run", action="store_true", help="Print JSON payload without sending HTTP POST.")
++    args = parser.parse_args()
++
++    if args.generate_key:
++        generate_key()
++        return
++
++    cfg = load_config()
++    if not cfg["domain"] or not cfg["host"]:
++        raise SystemExit("ERROR: site.domain is missing in data/states.json.")
++
++    if cfg["host"].lower() in PLACEHOLDER_HOSTS and not args.dry_run:
++        print(
++            f"SKIPPED: site.domain is still placeholder '{cfg['domain']}'. "
++            "Set your live Cloudflare Pages or custom domain in data/states.json to enable live IndexNow pings."
++        )
++        return
++
++    validate_key(cfg["key"])
++
++    if args.check_key:
++        ok, msg = check_key_live(cfg["key_location"], cfg["key"])
++        print(msg)
++        sys.exit(0 if ok else 1)
++
++    if args.urls:
++        urls = args.urls
++    elif args.all:
++        urls = read_sitemap_urls()
++    elif args.since_commit:
++        urls = detect_changed_urls(args.since_commit, cfg["domain"])
++    else:
++        urls = read_sitemap_urls()
++
++    # Validate host ownership of every URL (prevents HTTP 422)
++    valid_urls = [u for u in urls if urllib.parse.urlparse(u).netloc == cfg["host"]]
++    if len(valid_urls) != len(urls):
++        skipped = len(urls) - len(valid_urls)
++        print(f"Warning: Filtered out {skipped} URL(s) not matching host '{cfg['host']}'.")
++
++    if not valid_urls:
++        print("No changed URLs to submit. Exiting cleanly.")
++        return
++
++    if args.wait_live > 0 and not args.dry_run:
++        if not wait_for_live_key(cfg["key_location"], cfg["key"], args.wait_live):
++            raise SystemExit(
++                f"ERROR: Key file {cfg['key_location']} did not become live within {args.wait_live}s. "
++                "Aborting submission to prevent HTTP 403."
++            )
++
++    # IndexNow allows up to 10,000 URLs per POST batch
++    batch_size = 10000
++    for i in range(0, len(valid_urls), batch_size):
++        batch = valid_urls[i : i + batch_size]
++        print(f"Submitting {len(batch)} URL(s) to {cfg['endpoint']} for host {cfg['host']}...")
++        status = submit_batch(
++            endpoint=cfg["endpoint"],
++            host=cfg["host"],
++            key=cfg["key"],
++            key_location=cfg["key_location"],
++            urls=batch,
++            dry_run=args.dry_run,
++        )
++        if status not in (200, 202):
++            sys.exit(1)
++
++
++if __name__ == "__main__":
++    main()
+diff --git a/src/style.css b/src/style.css
+--- a/src/style.css
++++ b/src/style.css
+@@ -425,3 +425,38 @@
+   border-left-color: #dc2626;
+ }
+ .mitigation-box ul { margin: 6px 0 0; padding-left: 18px; }
++
++/* Bing & Copilot Grounding: Quick Facts / Direct Answer Grid */
++.quick-facts {
++  display: grid;
++  grid-template-columns: repeat(3, 1fr);
++  gap: 12px;
++  margin: 14px 0 0;
++}
++@media (max-width: 780px) { .quick-facts { grid-template-columns: repeat(2, 1fr); } }
++@media (max-width: 500px) { .quick-facts { grid-template-columns: 1fr; } }
++.qf-item {
++  background: #f8fafc;
++  border: 1px solid var(--border);
++  border-radius: 8px;
++  padding: 10px 12px;
++}
++.qf-item dt {
++  font-size: 0.74rem;
++  font-weight: 700;
++  text-transform: uppercase;
++  color: var(--muted);
++  letter-spacing: 0.02em;
++}
++.qf-item dd {
++  margin: 4px 0 0;
++  font-size: 0.92rem;
++  font-weight: 700;
++  color: var(--text);
++}
++.breadcrumb {
++  font-size: 0.84rem;
++  color: #cbd5e1;
++  margin: 0 0 10px;
++}
++.breadcrumb a { color: #7dd3fc; }
