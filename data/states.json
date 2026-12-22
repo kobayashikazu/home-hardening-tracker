@@ -882,5 +882,9 @@
         "desc": "U.S. & U.K. home-medical sharps disposal regulations and community fee reporting."
       }
     ]
+  },
+  "seo": {
+    "indexNowKey": "7824a7a63e45813981592070f4684445",
+    "indexNowEndpoint": "https://api.indexnow.org/indexnow"
   }
 }

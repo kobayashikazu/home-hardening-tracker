@@ -45,11 +45,21 @@ def load_config() -> dict:
     data = json.loads(DATA_PATH.read_text(encoding="utf-8"))
     site = data.get("site", {})
     seo = data.get("seo", {})
-    domain = os.environ.get("SITE_DOMAIN", site.get("domain", "")).strip().rstrip("/")
+
+    env_domain = (os.environ.get("SITE_DOMAIN") or "").strip()
+    file_domain = (site.get("domain") or "").strip()
+    domain = (env_domain or file_domain).rstrip("/")
+    if domain and "://" not in domain:
+        domain = f"https://{domain}"
+
     parsed = urllib.parse.urlparse(domain)
     host = parsed.netloc
-    key = os.environ.get("INDEXNOW_KEY", seo.get("indexNowKey", "")).strip()
-    endpoint = os.environ.get("INDEXNOW_ENDPOINT", seo.get("indexNowEndpoint", DEFAULT_ENDPOINT)).strip()
+    key = ((os.environ.get("INDEXNOW_KEY") or "").strip() or (seo.get("indexNowKey") or "").strip())
+    endpoint = (
+        (os.environ.get("INDEXNOW_ENDPOINT") or "").strip()
+        or (seo.get("indexNowEndpoint") or "").strip()
+        or DEFAULT_ENDPOINT
+    )
     return {
         "data": data,
         "domain": domain,
