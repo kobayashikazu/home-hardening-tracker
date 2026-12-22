@@ -756,5 +756,41 @@
       "grantStatus": "none",
       "hazard": "wind"
     }
-  ]
+  ],
+  "operator": {
+    "name": "Kazutaka Kobayashi",
+    "handle": "webmaster-kazu",
+    "role": "Independent Developer & Public-Data Analyst",
+    "location": "Osaka, Japan",
+    "email": "webmaster.kazu@gmail.com",
+    "siteUrl": "https://www.webmaster-kazu.com/",
+    "bio": "Independent web developer, sole proprietor, and former business unit manager specializing in KPI analysis, financial modeling, and zero-dependency static web tools built from primary public datasets. Creator of the webmaster-kazu public-data directory network.",
+    "sameAs": [
+      "https://www.webmaster-kazu.com/",
+      "https://robotaxi.webmaster-kazu.com/about/",
+      "https://dev.to/kazutaka_kobayashi_45117a"
+    ],
+    "sisterProjects": [
+      {
+        "name": "Robotaxi Fare & Safety Tracker",
+        "url": "https://robotaxi.webmaster-kazu.com/about/",
+        "desc": "Autonomous ride-hail fare, wait-time, and NHTSA SGO safety data analysis."
+      },
+      {
+        "name": "U.S. EV Rebate & Charging Calculator",
+        "url": "https://ev-rebate-finder.webmaster-kazu.com/",
+        "desc": "State EV incentives and Form EIA-861 residential utility rate modeling."
+      },
+      {
+        "name": "Battery Disposal Map",
+        "url": "https://battery-disposal-map.com/",
+        "desc": "Multilingual lithium-ion battery & power bank recycling compliance directory."
+      },
+      {
+        "name": "Sharps Disposal Map",
+        "url": "https://sharps-disposal-map.webmaster-kazu.com/",
+        "desc": "U.S. & U.K. home-medical sharps disposal regulations and community fee reporting."
+      }
+    ]
+  }
 }

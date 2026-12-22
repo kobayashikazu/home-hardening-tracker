@@ -371,6 +371,77 @@ Sincerely,
 [PHONE_NUMBER]`;
   }
 
+
+  /* ---------- 4b. CONTACT PAGE REPORT / UGC EMAIL BUILDER ---------- */
+  function initContactPage() {
+    const copyDirectBtn = document.getElementById('copy-direct-email');
+    if (copyDirectBtn) {
+      copyDirectBtn.addEventListener('click', () => {
+        const email = copyDirectBtn.dataset.email || '';
+        navigator.clipboard.writeText(email).then(() => {
+          copyDirectBtn.textContent = 'Email Copied!';
+          setTimeout(() => (copyDirectBtn.textContent = 'Copy Email Address'), 1800);
+        });
+      });
+    }
+
+    const form = document.getElementById('contact-report-form');
+    if (!form) return;
+
+    const stateSel = document.getElementById('rep-state');
+    if (stateSel && DATA.states.length) {
+      const sorted = [...DATA.states].sort((a, b) => a.name.localeCompare(b.name));
+      stateSel.innerHTML =
+        '<option value="General / Multi-State">General / Multi-State</option>' +
+        sorted.map(s => `<option value="${s.name} (${s.code})">${s.name} (${s.code})</option>`).join('');
+    }
+
+    const preview = document.getElementById('rep-preview');
+    const mailtoLink = document.getElementById('rep-mailto-btn');
+    const copyBodyBtn = document.getElementById('rep-copy-btn');
+    const opEmail = (DATA.operator && DATA.operator.email) || 'webmaster.kazu@gmail.com';
+
+    function refreshReport() {
+      const topic = document.getElementById('rep-topic').value;
+      const st = document.getElementById('rep-state').value;
+      const sourceUrl = (document.getElementById('rep-source').value || '').trim();
+      const details = (document.getElementById('rep-details').value || '').trim();
+      const allowUgc = document.getElementById('rep-ugc-consent').checked;
+
+      const subject = `[HomeHardeningMap] ${topic} — ${st}`;
+      const body = [
+        `Topic: ${topic}`,
+        `State: ${st}`,
+        `Primary Source / Official URL: ${sourceUrl || '(none provided)'}`,
+        `Allow anonymized inclusion in community benchmarks: ${allowUgc ? 'Yes' : 'No'}`,
+        '',
+        'Details / Observed Numbers:',
+        details || '(Describe the statute update, grant status change, or carrier peril-portion discount here.)'
+      ].join('\n');
+
+      if (preview) preview.value = `To: ${opEmail}\nSubject: ${subject}\n\n${body}`;
+      if (mailtoLink) {
+        mailtoLink.href = `mailto:${encodeURIComponent(opEmail)}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
+      }
+    }
+
+    form.querySelectorAll('input, select, textarea').forEach(el => {
+      el.addEventListener('input', refreshReport);
+      el.addEventListener('change', refreshReport);
+    });
+
+    if (copyBodyBtn && preview) {
+      copyBodyBtn.addEventListener('click', () => {
+        navigator.clipboard.writeText(preview.value).then(() => {
+          copyBodyBtn.textContent = 'Copied!';
+          setTimeout(() => (copyBodyBtn.textContent = 'Copy Message'), 1800);
+        });
+      });
+    }
+
+    refreshReport();
+  }
+
   /* ---------- 5. INIT ---------- */
   document.addEventListener('DOMContentLoaded', () => {
     // Layer buttons
@@ -419,5 +490,6 @@ Sincerely,
     renderMap();
     renderDetail(stateByCode[selectedCode]);
     applyStateToSimulator(selectedCode);
+    initContactPage();
   });
 })();

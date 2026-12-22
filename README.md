@@ -11,7 +11,7 @@ home-hardening-tracker/
 ├── data/states.json                   # 50-state tile coordinates + Top-15 state statutes & defaults
 ├── src/style.css                      # Responsive UI & 50-state CSS grid map
 ├── src/app.js                         # Interactive map, TVM financial math engine, SVG chart & email template
-├── build.py                           # Static site generator (index + 15 state SEO pages + sitemap/robots)
+├── build.py                           # Static site generator (index + 15 state guides + About/Contact/Privacy/Terms + sitemap/robots)
 ├── _headers                           # Cloudflare Pages security & cache headers
 ├── .gitignore
 └── .github/workflows/verify-build.yml # CI build check on GitHub push

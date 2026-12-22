@@ -23,3 +23,7 @@ jobs:
           test -f dist/robots.txt
           test -f dist/_headers
           test -f dist/states/louisiana.html
+          test -f dist/about/index.html
+          test -f dist/contact/index.html
+          test -f dist/privacy/index.html
+          test -f dist/terms/index.html

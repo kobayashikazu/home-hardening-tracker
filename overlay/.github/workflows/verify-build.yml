@@ -1,0 +1,29 @@
+name: Verify Static Build
+
+on:
+  push:
+    branches: [ main ]
+  pull_request:
+    branches: [ main ]
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Run zero-dependency static generator
+        run: python3 build.py
+      - name: Verify generated files
+        run: |
+          test -f dist/index.html
+          test -f dist/sitemap.xml
+          test -f dist/robots.txt
+          test -f dist/_headers
+          test -f dist/states/louisiana.html
+          test -f dist/about/index.html
+          test -f dist/contact/index.html
+          test -f dist/privacy/index.html
+          test -f dist/terms/index.html
