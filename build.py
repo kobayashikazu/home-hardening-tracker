@@ -880,7 +880,9 @@ def build() -> None:
     data = json.loads(DATA_PATH.read_text(encoding="utf-8"))
     site = data["site"]
     operator = data["operator"]
-    domain = site["domain"].rstrip("/")
+    domain = (os.environ.get("SITE_DOMAIN") or site["domain"]).strip().rstrip("/")
+    indexnow_key = (os.environ.get("INDEXNOW_KEY") or seo.get("indexNowKey") or "").strip()
+    bing_verify_token = (os.environ.get("BING_VERIFY_TOKEN") or seo.get("bingVerifyToken") or "").strip()
     states = data["states"]
     featured = [s for s in states if s.get("featured")]
     state_by_code = {s["code"]: s for s in states}
