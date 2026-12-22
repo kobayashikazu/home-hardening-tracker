@@ -10,6 +10,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).parent
 DATA_PATH = ROOT / "data" / "states.json"
+FIRMS_PATH = ROOT / "data" / "firms_live.json"
 SRC_DIR = ROOT / "src"
 DIST_DIR = ROOT / "dist"
 
@@ -123,6 +124,97 @@ def quick_facts_block(s: dict, updated: str) -> str:
           </div>
         </section>
 """
+
+
+
+def load_firms_data() -> dict:
+    default = {
+        "status": "awaiting_key",
+        "updatedUtc": None,
+        "windowHours": 24,
+        "sensors": ["VIIRS_NOAA20_NRT", "VIIRS_NOAA21_NRT"],
+        "minConfidence": "nominal",
+        "attribution": "NASA LANCE / FIRMS VIIRS 375m NRT (NOAA-20 & NOAA-21)",
+        "totalDetections": 0,
+        "highConfidenceTotal": 0,
+        "maxFrpMw": 0.0,
+        "states": {},
+    }
+    if not FIRMS_PATH.exists():
+        return default
+    try:
+        loaded = json.loads(FIRMS_PATH.read_text(encoding="utf-8"))
+        default.update(loaded)
+        return default
+    except Exception:
+        return default
+
+
+def firms_summary_line(firms: dict) -> str:
+    status = firms.get("status", "awaiting_key")
+    if status in ("live", "sample"):
+        badge = "Preview Sample" if status == "sample" else f"Synced {esc(firms.get('updatedUtc') or '')}"
+        active_states = len(firms.get("states") or {})
+        return (
+            f'<span class="live-dot {"warn" if firms.get("highConfidenceTotal", 0) > 0 else ""}"></span>'
+            f'<strong>NASA FIRMS VIIRS 375m ({firms.get("windowHours", 24)}h):</strong> '
+            f'<strong>{firms.get("totalDetections", 0):,}</strong> U.S. thermal anomalies '
+            f'({firms.get("highConfidenceTotal", 0):,} high-conf · max FRP {firms.get("maxFrpMw", 0)} MW · '
+            f'{active_states} state(s)) · <span style="color:var(--muted);">{badge}</span>'
+        )
+    return (
+        '<span class="live-dot loading"></span><strong>NASA FIRMS VIIRS 375m Satellite Layer:</strong> '
+        'Ready for automated 6-hour GitHub Actions sync once <code>NASA_FIRMS_KEY</code> is added to repository Secrets '
+        '(<a href="https://firms.modaps.eosdis.nasa.gov/api/map_key/" target="_blank" rel="noopener noreferrer">free NASA MAP_KEY ↗</a>).'
+    )
+
+
+def firms_state_banner(s: dict, firms: dict) -> str:
+    status = firms.get("status", "awaiting_key")
+    st_sat = (firms.get("states") or {}).get(s["code"])
+    if status not in ("live", "sample"):
+        return f"""
+        <div class="firms-banner sat-none">
+          <span class="live-dot loading"></span><strong>NASA FIRMS VIIRS 375m Satellite Monitor ({esc(s['code'])}):</strong>
+          Automated 6-hour thermal anomaly tracking is installed and awaiting a free <code>NASA_FIRMS_KEY</code> secret in GitHub Actions.
+          <p class="firms-caveat">Source: NASA LANCE / FIRMS (NOAA-20 &amp; NOAA-21 VIIRS 375m NRT). Thermal anomalies include wildfires, prescribed burns, and static industrial heat sources.</p>
+        </div>"""
+
+    sample_lbl = " [Preview Sample]" if status == "sample" else ""
+    updated_txt = f"Updated {esc(firms.get('updatedUtc') or '')}"
+    if not st_sat or st_sat.get("count", 0) == 0:
+        return f"""
+        <div class="firms-banner sat-none">
+          <span class="live-dot"></span><strong>NASA FIRMS VIIRS 375m ({esc(s['code'])}, last {firms.get('windowHours', 24)}h){sample_lbl}:</strong>
+          0 nominal/high-confidence thermal anomalies detected · <span style="color:var(--muted);">{updated_txt}</span>
+          <p class="firms-caveat">Source: {esc(firms.get('attribution', 'NASA FIRMS'))}. Low-confidence sun-glint pixels excluded.</p>
+        </div>"""
+
+    lvl = st_sat.get("level", "low")
+    chips = []
+    for idx, hs in enumerate(st_sat.get("hotspots", [])[:3], 1):
+        lat = hs["lat"]
+        lon = hs["lon"]
+        frp = hs["frp"]
+        conf_lbl = "High" if hs.get("conf") == "h" else "Nominal"
+        lbl = f"NASA Hotspot #{idx} ({s['code']}: {lat:.2f}, {lon:.2f})"
+        chips.append(
+            f'<span class="hotspot-chip">'
+            f'<span><strong>#{idx}</strong> {lat:.3f}, {lon:.3f} · <strong>{frp} MW</strong> ({conf_lbl}, {esc(hs.get("sat", "VIIRS"))})</span>'
+            f'<button type="button" class="load-hotspot-btn" data-lat="{lat}" data-lon="{lon}" data-label="{esc(lbl)}">Load into Fire Physics →</button>'
+            f'</span>'
+        )
+    chips_html = f'<div class="hotspot-list">{"".join(chips)}</div>' if chips else ""
+    return f"""
+        <div class="firms-banner sat-{esc(lvl)}">
+          <span class="live-dot {"warn" if lvl in ("high", "elevated") else ""}"></span>
+          <strong>NASA FIRMS VIIRS 375m ({esc(s['code'])}, last {firms.get('windowHours', 24)}h){sample_lbl}:</strong>
+          <strong>{st_sat['count']}</strong> thermal anomaly detection(s)
+          (<strong>{st_sat['highConf']}</strong> high-confidence · Max FRP <strong>{st_sat['maxFrp']} MW</strong> · Avg {st_sat['avgFrp']} MW)
+          · <span style="color:var(--muted);">{updated_txt}</span>
+          {chips_html}
+          <p class="firms-caveat">Note: VIIRS 375m detections represent thermal anomalies (including active wildfires, prescribed burns, agricultural clearing, and static industrial heat sources such as flares or mills), not confirmed structural fires. Source: {esc(firms.get('attribution', 'NASA FIRMS'))}.</p>
+        </div>"""
 
 def simulator_block(default_state: str) -> str:
     return f"""
@@ -587,6 +679,7 @@ def build_trust_pages(site: dict, operator: dict, featured: list, data_json: str
           <ol>
             <li><strong>Primary Regulatory Sources Only:</strong> Statute citations, insurance discount mandates, and grant cap formulas are verified directly against state legislation, Department of Insurance (DOI) bulletins (e.g., LDI Regulation 136, CA 10 CCR § 2644.9, FL Stat. § 627.0629), and official grant portals.</li>
             <li><strong>Explicit Peril-Adjusted Financial Modeling:</strong> The payback simulator implements standard U.S. engineering economics and personal finance formulas—including net out-of-pocket capital after 2:1 or capped grants, peril-portion savings, compound premium inflation (CAGR), 5-year recertification deductions, Discounted Payback Period, Net Present Value (NPV), Profitability Index, bisection-solved IRR, and Tax-Free Equivalent Yield. Every formula is displayed step-by-step live in the browser so homeowners and agents can audit every dollar.</li>
+            <li><strong>NASA FIRMS Satellite Thermal Anomalies (Automated Batch):</strong> Every 6 hours, a GitHub Actions workflow queries the official <strong>NASA LANCE / FIRMS Area API</strong> for 375 m VIIRS active thermal detections from operational <strong>NOAA-20</strong> and <strong>NOAA-21</strong> satellites across CONUS, Alaska, and Hawaii, filters out low-confidence sun-glint pixels, maps coordinates to U.S. states using U.S. Census TIGERweb boundaries, and publishes a static JSON snapshot (<code>/data/firms_live.json</code>) with zero runtime API keys exposed to users.</li>
             <li><strong>Live Weather &amp; Peer-Reviewed Fire Physics:</strong> Active fire, wind, and storm warnings plus hourly local temperature, relative humidity, and wind speed are fetched directly from the public <strong>NOAA / National Weather Service API (<code>api.weather.gov</code>)</strong>. Surface fire spread rate, fireline intensity, and flame length are computed client-side using the multi-component <strong>Rothermel (1972, INT-115) / Albini (1976) / Andrews (2018, RMRS-GTR-371)</strong> surface fire spread model, <strong>Anderson (1982)</strong> standard fuel models, <strong>Simard (1968)</strong> equilibrium moisture equations, and <strong>Byram (1959)</strong> flame length scaling.</li>
             <li><strong>Community-Verified Updates (UGC Feedback Loop):</strong> Because state grant lotteries (such as FL MSFH, LA LFHP, and SC Safe Home) open and close rapidly—and carrier peril allocations vary by ZIP—homeowners, evaluators, and agents can submit verified updates or real-world carrier quotes via our <a href="../contact/">Contact &amp; Report page</a>. Submissions are manually cross-checked against official sources before updating <code>data/states.json</code>.</li>
           </ol>
@@ -947,8 +1040,9 @@ def build() -> None:
     states = data["states"]
     featured = [s for s in states if s.get("featured")]
     state_by_code = {s["code"]: s for s in states}
+    firms = load_firms_data()
     # Do not leak private IndexNow key into client-side window.__APP_DATA__
-    public_data = {"site": site, "operator": operator, "states": states}
+    public_data = {"site": site, "operator": operator, "states": states, "firms": firms}
     data_json = json.dumps(public_data, separators=(",", ":"))
     author_obj = person_schema(operator)
 
@@ -956,6 +1050,10 @@ def build() -> None:
         shutil.rmtree(DIST_DIR)
     (DIST_DIR / "assets").mkdir(parents=True)
     (DIST_DIR / "states").mkdir(parents=True)
+    (DIST_DIR / "data").mkdir(parents=True)
+    (DIST_DIR / "data" / "firms_live.json").write_text(
+        json.dumps(firms, separators=(",", ":")) + "\n", encoding="utf-8"
+    )
 
     shutil.copy2(SRC_DIR / "style.css", DIST_DIR / "assets" / "style.css")
     shutil.copy2(SRC_DIR / "app.js", DIST_DIR / "assets" / "app.js")
@@ -1003,10 +1101,14 @@ def build() -> None:
               <button type="button" class="layer-btn" data-layer="grantStatus">State Grants</button>
               <button type="button" class="layer-btn" data-layer="hazard">Primary Hazard</button>
               <button type="button" class="layer-btn" data-layer="liveAlert">Live NWS Alerts</button>
+              <button type="button" class="layer-btn" data-layer="firmsSat">NASA Satellites (FIRMS)</button>
             </div>
           </div>
-          <p id="nws-map-status" style="font-size:0.83rem;color:var(--muted);margin:0 0 12px;">
+          <p id="nws-map-status" style="font-size:0.83rem;color:var(--muted);margin:0 0 6px;">
             <span class="live-dot loading"></span>Connecting to NOAA/NWS active alerts feed...
+          </p>
+          <p id="firms-map-status" style="font-size:0.83rem;color:var(--muted);margin:0 0 12px;">
+            {firms_summary_line(firms)}
           </p>
           <div class="map-layout">
             <div>
@@ -1131,6 +1233,7 @@ def build() -> None:
             <div id="state-nws-banner" class="nws-banner" style="margin-top:0;">
               <span class="live-dot loading"></span>Checking live NOAA/NWS alerts for {esc(s['name'])}...
             </div>
+            {firms_state_banner(s, firms)}
           </div>
         </section>
         <script>window.__STATE_PAGE_CODE__ = "{esc(s['code'])}";</script>

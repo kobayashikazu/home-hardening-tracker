@@ -35,3 +35,6 @@ jobs:
           grep -q "Bingbot" dist/robots.txt
           SITE_DOMAIN="" INDEXNOW_KEY="" BING_VERIFY_TOKEN="" python3 build.py
           SITE_DOMAIN="" INDEXNOW_KEY="" python3 scripts/indexnow_submit.py --all --dry-run
+          test -f dist/data/firms_live.json
+          grep -q "firmsSat" dist/index.html
+          NASA_FIRMS_KEY="" python3 scripts/fetch_firms.py

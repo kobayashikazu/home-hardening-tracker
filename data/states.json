@@ -2,8 +2,8 @@
   "site": {
     "name": "HomeHardeningMap",
     "tagline": "50-State Disaster Mitigation Insurance Discount & Grant Tracker",
-    "domain": "https://home-hardening-tracker.webmaster-kazu.com",
-    "updated": "2026-12-23"
+    "domain": "https://example.pages.dev",
+    "updated": "2026-12-22"
   },
   "states": [
     {
@@ -882,11 +882,5 @@
         "desc": "U.S. & U.K. home-medical sharps disposal regulations and community fee reporting."
       }
     ]
-  },
-  "seo": {
-    "indexNowKey": "72c923458beada0d29d5d42777ee3ece",
-    "indexNowEndpoint": "https://api.indexnow.org/indexnow",
-    "bingVerifyToken": "",
-    "licenseUrl": "https://creativecommons.org/licenses/by/4.0/"
   }
 }

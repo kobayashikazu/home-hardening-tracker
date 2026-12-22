@@ -1,0 +1,53 @@
+name: Sync NASA FIRMS Satellite Thermal Anomalies
+
+on:
+  schedule:
+    # Runs every 6 hours (~120 builds/month, safely within Cloudflare Pages' 500 free builds/month).
+    # Change to '0 */12 * * *' for ~60 builds/month if you share your account quota with many projects.
+    - cron: '0 */6 * * *'
+  workflow_dispatch:
+    inputs:
+      days:
+        description: 'Lookback days (1 = last 24 hours)'
+        required: true
+        default: '1'
+        type: choice
+        options:
+          - '1'
+          - '2'
+          - '3'
+
+permissions:
+  contents: write
+
+jobs:
+  sync-firms:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: Fetch NASA FIRMS VIIRS 375m NRT (NOAA-20 & NOAA-21)
+        env:
+          NASA_FIRMS_KEY: ${{ secrets.NASA_FIRMS_KEY }}
+        run: |
+          DAYS="${{ inputs.days || '1' }}"
+          python3 scripts/fetch_firms.py --days "$DAYS"
+
+      - name: Verify static build with updated satellite snapshot
+        run: python3 build.py
+
+      - name: Commit updated data/firms_live.json if changed
+        run: |
+          if git diff --quiet data/firms_live.json; then
+            echo "No changes in data/firms_live.json — skipping commit."
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data/firms_live.json
+          git commit -m "chore(firms): refresh NASA VIIRS 375m thermal anomaly snapshot"
+          git push

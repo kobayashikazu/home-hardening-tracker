@@ -1,47 +1,50 @@
-HomeHardeningMap — Live NOAA/NWS API + Rothermel (1972) Wildfire Physics Patch (v1.2)
-=====================================================================================
+HomeHardeningMap — NASA FIRMS VIIRS 375m Satellite Integration Patch (v1.4)
+===========================================================================
 
-Zero-cost, 100% browser-side patch (no backend, no Cloudflare Workers quota, no API keys).
+Built cleanly on top of v1.3.1. Does NOT overwrite your `data/states.json` (your production
+domain, IndexNow key, and Bing verification token remain intact).
 
 What this patch adds:
-1. Live NOAA/NWS 50-State Alert Layer ("Live NWS Alerts" tab on the U.S. map):
-   - Fetches active Red Flag Warnings, Fire Weather Watches, Hurricane/High Wind/Severe Storm
-     warnings directly from https://api.weather.gov/alerts/active with CORS-safe headers and
-     10-minute sessionStorage caching.
-   - Highlights affected states on the 50-state map and lists active alerts inside the state
-     detail panel and at the top of each Top-15 state guide page.
-2. Browser-Side Rothermel (1972) + Albini (1976) + Byram (1959) Surface Fire Physics Module:
-   - Full multi-component USFS surface fire spread equations for 6 Anderson (1982) WUI fuel
-     models (FM1, FM2, FM4, FM5, FM8, FM9).
-   - One-click "Sync Live NWS Weather" (via api.weather.gov/points -> forecastHourly) using
-     each state's WUI reference coordinates, custom Lat/Lon, or optional on-device browser GPS.
-   - Computes Simard (1968) Equilibrium Moisture Content (EMC), Tetens Vapor Pressure Deficit
-     (VPD), Surface Rate of Spread (ch/hr & ft/min), Byram Fireline Intensity (Btu/ft·s), and
-     Modeled Flame Length (ft) with a scaled SVG comparison against a 1-story house eave (10 ft)
-     plus actionable home-hardening priorities.
-3. E-E-A-T Policy Updates:
-   - Updates /about/, /privacy/, and /terms/ with peer-reviewed USFS citations, direct browser-to-NOAA
-     privacy disclosure, and emergency-guidance disclaimers.
+1. `scripts/fetch_firms.py` (Zero-dependency Python 3.11 stdlib):
+   - Fetches 24-hour 375 m VIIRS thermal anomalies from active operational satellites
+     **NOAA-20 (`VIIRS_NOAA20_NRT`)** and **NOAA-21 (`VIIRS_NOAA21_NRT`)** across CONUS,
+     Alaska, and Hawaii (6 lightweight Area API calls vs 5,000/10-min free MAP_KEY quota).
+   - Filters out low-confidence sun-glint pixels by default (`nominal` + `high` only),
+     deduplicates detections, and assigns points to U.S. states using U.S. Census TIGERweb
+     50-state GeoJSON ray-casting (with a built-in 50-state offline fallback).
+   - Outputs lightweight `data/firms_live.json` with per-state counts, high-confidence counts,
+     max/avg Fire Radiative Power (FRP in MW), and top 3 hotspots per state.
+   - Safe CI guard: exits cleanly (code 0) if `NASA_FIRMS_KEY` secret is not configured yet.
+   - Includes `--sample` / `--reset` / `--input-csv` modes for local preview & testing.
+
+2. `.github/workflows/firms-sync.yml`:
+   - Runs every 6 hours (`0 */6 * * *` ≈ 120 builds/month, safely within Cloudflare Pages'
+     500 free monthly builds) plus manual `workflow_dispatch`.
+   - Commits `data/firms_live.json` only when changed; triggers Cloudflare Pages rebuild
+     without triggering IndexNow spam (since `indexnow.yml` watches `data/states.json`, not `firms_live.json`).
+
+3. Interactive 50-State Map & Top-15 State Page Integration (`build.py`, `src/app.js`, `src/style.css`):
+   - Adds a 5th map layer tab: **NASA Satellites (FIRMS)** with 4-tier activity coloring.
+   - Displays a 24h NASA FIRMS banner directly below the live NOAA/NWS alert banner on all
+     Top-15 state pages, including transparent thermal-anomaly caveats (wildfires vs prescribed
+     burns / static industrial heat sources).
+   - **1-Click Hotspot → Rothermel (1972) Fire Physics:** Click any detected hotspot chip on
+     a state page to load its exact `(lat, lon)` into the Rothermel surface fire engine and
+     immediately sync live NOAA/NWS hourly weather at that location.
 
 How to Apply
 ------------
-[Method 1] Standard Git Patch (if E-E-A-T v1.1 patch is already applied):
-  1. Copy `nws-rothermel.patch` into your `home-hardening-tracker` folder.
-  2. Run:
-       git apply nws-rothermel.patch
-       python build.py
+[Method 1] One-Command Python Applier (Recommended — preserves your data/states.json):
+  python apply_patch.py C:\path\to\home-hardening-tracker
 
-[Method 2] One-Command Python Applier (works on BOTH v1.0 base AND v1.1 E-E-A-T):
-  Run from the extracted patch folder:
-       python apply_patch.py C:\path\to\home-hardening-tracker
+[Method 2] Standard Git Patch (onto clean v1.3.1):
+  Copy `firms-v1.4.patch` into your repo folder and run:
+    git apply firms-v1.4.patch
 
-[Method 3] Manual Copy:
-  Copy all files inside `overlay/` into your `home-hardening-tracker/` folder (overwrite existing).
-
-Verify locally & push to GitHub:
-  cd home-hardening-tracker
-  python build.py
-  python -m http.server -d dist 8000
-  git add .
-  git commit -m "Add Live NOAA/NWS alerts and Rothermel (1972) wildfire physics engine"
-  git push
+Setup After Pushing to GitHub
+-----------------------------
+1. Get a free MAP_KEY at https://firms.modaps.eosdis.nasa.gov/api/map_key/
+2. GitHub Repo → Settings → Secrets and variables → Actions → New repository secret:
+     Name:   NASA_FIRMS_KEY
+     Secret: <your MAP_KEY>
+3. Go to Actions → "Sync NASA FIRMS Satellite Thermal Anomalies" → Run workflow.

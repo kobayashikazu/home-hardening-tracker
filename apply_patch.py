@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Apply the Live NWS API + Rothermel (1972) Fire Physics patch into home-hardening-tracker."""
+"""Apply the NASA FIRMS VIIRS 375m Satellite Patch (v1.4) onto home-hardening-tracker (v1.3.1)."""
 
 import shutil
 import sys
@@ -29,11 +29,12 @@ def main() -> None:
             print(f"Updated: {rel.as_posix()}")
             count += 1
 
-    print(f"\nApplied {count} updated files to {target}.")
+    print(f"\nApplied {count} files to {target} (your data/states.json was preserved untouched).")
     print("Next steps:")
     print(f"  cd {target}")
     print("  python build.py")
-    print('  git add . && git commit -m "Add Live NOAA/NWS alerts and Rothermel (1972) wildfire physics engine" && git push')
+    print('  git add . && git commit -m "Add NASA FIRMS VIIRS 375m satellite batch pipeline and map layer (v1.4)" && git push')
+    print("Then add NASA_FIRMS_KEY to GitHub Secrets (Settings -> Secrets -> Actions).")
 
 
 if __name__ == "__main__":

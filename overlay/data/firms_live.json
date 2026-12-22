@@ -1,0 +1,15 @@
+{
+  "status": "awaiting_key",
+  "updatedUtc": null,
+  "windowHours": 24,
+  "sensors": [
+    "VIIRS_NOAA20_NRT",
+    "VIIRS_NOAA21_NRT"
+  ],
+  "minConfidence": "nominal",
+  "attribution": "NASA LANCE / FIRMS VIIRS 375m NRT (NOAA-20 & NOAA-21)",
+  "totalDetections": 0,
+  "highConfidenceTotal": 0,
+  "maxFrpMw": 0.0,
+  "states": {}
+}

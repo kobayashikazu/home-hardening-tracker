@@ -1,5 +1,6 @@
 (function () {
   const DATA = window.__APP_DATA__ || { states: [] };
+  const FIRMS = DATA.firms || { status: 'awaiting_key', states: {}, totalDetections: 0 };
   const stateByCode = Object.fromEntries(DATA.states.map(s => [s.code, s]));
   const featuredStates = DATA.states.filter(s => s.featured);
 
@@ -35,6 +36,12 @@
       ['c-storm', 'Hurricane / High Wind / Severe Storm'],
       ['c-advisory', 'Wind Advisory / Other Weather Alert'],
       ['c-clear', 'No Active Fire/Wind/Storm Alert']
+    ],
+    firmsSat: [
+      ['c-sat-high', 'High Activity (≥40 or FRP ≥50 MW / ≥5 High-Conf)'],
+      ['c-sat-elevated', 'Elevated (10–39 or FRP ≥20 MW / High-Conf)'],
+      ['c-sat-low', 'Low Activity (1–9 Nominal Detections)'],
+      ['c-sat-none', '0 Detections (24h VIIRS 375m)']
     ]
   };
 
@@ -311,6 +318,9 @@
       let val = 'none';
       if (activeLayer === 'liveAlert') {
         val = (nwsAlertsByState[s.code] && nwsAlertsByState[s.code].level) || 'clear';
+      } else if (activeLayer === 'firmsSat') {
+        const satSt = (FIRMS.states && FIRMS.states[s.code]) || null;
+        val = 'sat-' + ((satSt && satSt.level) || 'none');
       } else {
         val = s[activeLayer] || 'none';
       }
@@ -377,6 +387,17 @@
       }
     }
 
+    let firmsHtml = '';
+    if (FIRMS.status === 'live' || FIRMS.status === 'sample') {
+      const stSat = (FIRMS.states && FIRMS.states[s.code]) || null;
+      const sampleTag = FIRMS.status === 'sample' ? ' [Preview]' : '';
+      if (stSat && stSat.count > 0) {
+        firmsHtml = `<p style="font-size:0.8rem;color:#c2410c;margin:4px 0 8px;"><strong>NASA VIIRS 375m (24h)${sampleTag}:</strong> ${stSat.count} thermal anomaly detection(s) · ${stSat.highConf} high-conf · Max FRP ${stSat.maxFrp} MW</p>`;
+      } else {
+        firmsHtml = `<p style="font-size:0.8rem;color:#475569;margin:4px 0 8px;"><strong>NASA VIIRS 375m (24h)${sampleTag}:</strong> 0 nominal/high-confidence thermal anomalies</p>`;
+      }
+    }
+
     if (s.featured) {
       panel.innerHTML = `
         <h3 style="margin-bottom:8px;">${s.name} (${s.code})</h3>
@@ -384,7 +405,7 @@
           <span class="tag ${lawBadge[0]}">${lawBadge[1]}</span>
           <span class="tag ${grantBadge[0]}">${grantBadge[1]}</span>
         </div>
-        ${nwsHtml}
+        ${nwsHtml}${firmsHtml}
         <p style="font-size:0.88rem;margin:8px 0;"><strong>Statute / Rule:</strong> ${s.lawTitle}</p>
         <p style="font-size:0.88rem;margin:8px 0;"><strong>Grant Program:</strong> ${s.grantName}</p>
         <p style="font-size:0.88rem;color:#334155;">${s.summary}</p>
@@ -400,7 +421,7 @@
           <span class="tag ${lawBadge[0]}">${lawBadge[1]}</span>
           <span class="tag ${grantBadge[0]}">${grantBadge[1]}</span>
         </div>
-        ${nwsHtml}
+        ${nwsHtml}${firmsHtml}
         <p style="font-size:0.88rem;color:#334155;">
           ${s.name} currently falls outside the top 15 high-activity hardening states, though individual insurers may still file voluntary discounts for Class 4 impact-resistant roofs, FORTIFIED retrofits, or Firewise USA participation.
         </p>
@@ -1147,6 +1168,26 @@ Sincerely,
         });
       });
     }
+
+    // Bind 1-click NASA FIRMS hotspot -> Rothermel physics + live NWS weather sync
+    document.querySelectorAll('.load-hotspot-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const lat = parseFloat(btn.dataset.lat);
+        const lon = parseFloat(btn.dataset.lon);
+        const label = btn.dataset.label || `NASA FIRMS Hotspot (${lat}, ${lon})`;
+        const latEl = document.getElementById('phys-lat');
+        const lonEl = document.getElementById('phys-lon');
+        const lblEl = document.getElementById('phys-ref-label');
+        if (latEl && lonEl && isFinite(lat) && isFinite(lon)) {
+          latEl.value = lat.toFixed(4);
+          lonEl.value = lon.toFixed(4);
+          if (lblEl) lblEl.textContent = label;
+          const physSec = document.getElementById('wildfire-physics');
+          if (physSec) physSec.scrollIntoView({ behavior: 'smooth' });
+          syncNwsPointWeather(lat, lon, label);
+        }
+      });
+    });
 
     renderMap();
     renderDetail(stateByCode[selectedCode]);

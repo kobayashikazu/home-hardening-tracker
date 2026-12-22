@@ -66,3 +66,20 @@ This repository is pre-wired for fast Bing / Microsoft Copilot discovery:
    - Either import directly from Google Search Console, **or** paste your Bing XML/meta verification code into `data/states.json` (`seo.bingVerifyToken`) to auto-generate both `/BingSiteAuth.xml` and `<meta name="msvalidate.01">`.
    - Submit both `https://<your-domain>/sitemap.xml` and `https://<your-domain>/feed.xml` in Bing Webmaster Tools.
    - In Cloudflare Dashboard (**Caching → Configuration**), enable **Crawler Hints** for zero-effort edge-level IndexNow signals alongside GitHub Actions.
+
+## NASA FIRMS Satellite Thermal Anomalies Setup (Free Tier)
+
+This repository includes an automated 6-hour batch pipeline (`.github/workflows/firms-sync.yml` + `scripts/fetch_firms.py`) fetching 375 m VIIRS thermal anomalies from NASA LANCE / FIRMS (**NOAA-20** & **NOAA-21**):
+
+1. Request a free `MAP_KEY` at `https://firms.modaps.eosdis.nasa.gov/api/map_key/`.
+2. In your GitHub repository, go to **Settings → Secrets and variables → Actions → New repository secret**:
+   - Name: `NASA_FIRMS_KEY`
+   - Secret: `<your-32-char-MAP_KEY>`
+3. Trigger an immediate sync via **Actions → Sync NASA FIRMS Satellite Thermal Anomalies → Run workflow** (thereafter runs automatically every 6 hours, ~120 builds/month—well inside Cloudflare Pages' 500 free monthly builds, and does **not** trigger IndexNow spam).
+4. Optional local preview before registering a key:
+   ```bash
+   python scripts/fetch_firms.py --sample
+   python build.py
+   # Reset back when done previewing:
+   python scripts/fetch_firms.py --reset
+   ```

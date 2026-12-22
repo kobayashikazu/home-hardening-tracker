@@ -425,3 +425,92 @@ footer {
   border-left-color: #dc2626;
 }
 .mitigation-box ul { margin: 6px 0 0; padding-left: 18px; }
+
+/* Bing & Copilot Grounding: Quick Facts / Direct Answer Grid */
+.quick-facts {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 12px;
+  margin: 14px 0 0;
+}
+@media (max-width: 780px) { .quick-facts { grid-template-columns: repeat(2, 1fr); } }
+@media (max-width: 500px) { .quick-facts { grid-template-columns: 1fr; } }
+.qf-item {
+  background: #f8fafc;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 10px 12px;
+}
+.qf-item dt {
+  font-size: 0.74rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  color: var(--muted);
+  letter-spacing: 0.02em;
+}
+.qf-item dd {
+  margin: 4px 0 0;
+  font-size: 0.92rem;
+  font-weight: 700;
+  color: var(--text);
+}
+.breadcrumb {
+  font-size: 0.84rem;
+  color: #cbd5e1;
+  margin: 0 0 10px;
+}
+.breadcrumb a { color: #7dd3fc; }
+
+/* NASA FIRMS Satellite Thermal Anomaly Layer & Cards */
+.c-sat-high { background: #b91c1c; color: #fff; }
+.c-sat-elevated { background: #ea580c; color: #fff; }
+.c-sat-low { background: #f59e0b; color: #0f172a; }
+.c-sat-none { background: #cbd5e1; color: #334155; }
+
+.firms-banner {
+  background: #fff;
+  border: 1px solid var(--border);
+  border-left: 4px solid #ea580c;
+  border-radius: 10px;
+  padding: 14px 16px;
+  margin-top: 12px;
+  font-size: 0.88rem;
+}
+.firms-banner.sat-high { border-left-color: #b91c1c; background: #fef2f2; }
+.firms-banner.sat-elevated { border-left-color: #ea580c; background: #fff7ed; }
+.firms-banner.sat-low { border-left-color: #d97706; background: #fffbeb; }
+.firms-banner.sat-none { border-left-color: #64748b; background: #f8fafc; }
+
+.hotspot-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 10px;
+}
+.hotspot-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  background: #fff;
+  border: 1px solid #fdba74;
+  border-radius: 8px;
+  padding: 6px 10px;
+  font-size: 0.8rem;
+  color: var(--text);
+}
+.hotspot-chip button {
+  background: #ea580c;
+  color: #fff;
+  border: none;
+  border-radius: 6px;
+  padding: 4px 8px;
+  font-size: 0.76rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+.hotspot-chip button:hover { opacity: 0.9; }
+.firms-caveat {
+  font-size: 0.76rem;
+  color: var(--muted);
+  margin: 8px 0 0;
+}
