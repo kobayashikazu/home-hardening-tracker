@@ -1,6 +1,6 @@
 {
   "status": "live",
-  "updatedUtc": "2027-01-01T14:50Z",
+  "updatedUtc": "2027-01-01T23:24Z",
   "windowHours": 24,
   "sensors": [
     "VIIRS_NOAA20_NRT",
@@ -8,51 +8,51 @@
   ],
   "minConfidence": "nominal",
   "attribution": "NASA LANCE / FIRMS VIIRS 375m NRT (NOAA-20 & NOAA-21)",
-  "totalDetections": 748,
-  "highConfidenceTotal": 0,
-  "maxFrpMw": 29.9,
+  "totalDetections": 1137,
+  "highConfidenceTotal": 7,
+  "maxFrpMw": 50.6,
   "states": {
     "AL": {
-      "count": 78,
-      "highConf": 0,
-      "maxFrp": 9.2,
-      "avgFrp": 2.2,
-      "latestUtc": "2027-01-01T08:05Z",
+      "count": 169,
+      "highConf": 1,
+      "maxFrp": 50.6,
+      "avgFrp": 8.7,
+      "latestUtc": "2027-01-01T19:21Z",
       "level": "high",
       "hotspots": [
         {
-          "lat": 32.3318,
-          "lon": -86.4899,
-          "frp": 9.2,
-          "conf": "n",
-          "sat": "N20",
-          "utc": "2027-01-01T07:20Z"
-        },
-        {
-          "lat": 32.3313,
-          "lon": -86.4875,
-          "frp": 8.5,
+          "lat": 33.043,
+          "lon": -86.6879,
+          "frp": 50.6,
           "conf": "n",
           "sat": "N21",
-          "utc": "2027-01-01T08:02Z"
+          "utc": "2027-01-01T19:21Z"
         },
         {
-          "lat": 32.5764,
-          "lon": -86.2175,
-          "frp": 6.1,
+          "lat": 33.0434,
+          "lon": -86.6822,
+          "frp": 50.6,
           "conf": "n",
           "sat": "N21",
-          "utc": "2027-01-01T08:02Z"
+          "utc": "2027-01-01T19:21Z"
+        },
+        {
+          "lat": 33.0416,
+          "lon": -86.6567,
+          "frp": 45.0,
+          "conf": "h",
+          "sat": "N21",
+          "utc": "2027-01-01T19:21Z"
         }
       ]
     },
     "AR": {
-      "count": 8,
+      "count": 12,
       "highConf": 0,
       "maxFrp": 11.9,
-      "avgFrp": 4.1,
-      "latestUtc": "2027-01-01T08:02Z",
-      "level": "low",
+      "avgFrp": 3.8,
+      "latestUtc": "2027-01-01T19:21Z",
+      "level": "elevated",
       "hotspots": [
         {
           "lat": 35.6485,
@@ -71,23 +71,39 @@
           "utc": "2027-01-01T08:02Z"
         },
         {
-          "lat": 35.8939,
-          "lon": -89.7797,
-          "frp": 3.4,
+          "lat": 33.9271,
+          "lon": -94.187,
+          "frp": 4.7,
           "conf": "n",
-          "sat": "N20",
-          "utc": "2027-01-01T07:20Z"
+          "sat": "N21",
+          "utc": "2027-01-01T19:21Z"
         }
       ]
     },
     "AZ": {
-      "count": 6,
+      "count": 13,
       "highConf": 0,
-      "maxFrp": 29.9,
-      "avgFrp": 6.5,
-      "latestUtc": "2027-01-01T09:43Z",
+      "maxFrp": 34.7,
+      "avgFrp": 13.3,
+      "latestUtc": "2027-01-01T21:03Z",
       "level": "elevated",
       "hotspots": [
+        {
+          "lat": 31.5533,
+          "lon": -110.323,
+          "frp": 34.7,
+          "conf": "n",
+          "sat": "N20",
+          "utc": "2027-01-01T20:21Z"
+        },
+        {
+          "lat": 33.4181,
+          "lon": -110.864,
+          "frp": 32.2,
+          "conf": "n",
+          "sat": "N20",
+          "utc": "2027-01-01T20:21Z"
+        },
         {
           "lat": 33.4172,
           "lon": -110.8656,
@@ -95,30 +111,14 @@
           "conf": "n",
           "sat": "N21",
           "utc": "2027-01-01T09:43Z"
-        },
-        {
-          "lat": 33.2839,
-          "lon": -111.5889,
-          "frp": 2.9,
-          "conf": "n",
-          "sat": "N20",
-          "utc": "2027-01-01T09:02Z"
-        },
-        {
-          "lat": 33.4173,
-          "lon": -110.8636,
-          "frp": 2.4,
-          "conf": "n",
-          "sat": "N20",
-          "utc": "2027-01-01T09:02Z"
         }
       ]
     },
     "CA": {
-      "count": 9,
+      "count": 8,
       "highConf": 0,
       "maxFrp": 4.5,
-      "avgFrp": 1.3,
+      "avgFrp": 1.4,
       "latestUtc": "2027-01-01T10:42Z",
       "level": "low",
       "hotspots": [
@@ -209,70 +209,70 @@
       ]
     },
     "FL": {
-      "count": 35,
-      "highConf": 0,
-      "maxFrp": 4.2,
-      "avgFrp": 1.1,
-      "latestUtc": "2027-01-01T08:05Z",
-      "level": "elevated",
+      "count": 85,
+      "highConf": 4,
+      "maxFrp": 44.0,
+      "avgFrp": 5.4,
+      "latestUtc": "2027-01-01T19:19Z",
+      "level": "high",
       "hotspots": [
         {
-          "lat": 30.1948,
-          "lon": -81.9243,
-          "frp": 4.2,
-          "conf": "n",
-          "sat": "N20",
-          "utc": "2027-01-01T07:20Z"
-        },
-        {
-          "lat": 30.1954,
-          "lon": -81.9255,
-          "frp": 2.8,
+          "lat": 30.0345,
+          "lon": -83.0822,
+          "frp": 44.0,
           "conf": "n",
           "sat": "N21",
-          "utc": "2027-01-01T06:22Z"
+          "utc": "2027-01-01T17:41Z"
         },
         {
-          "lat": 30.1951,
-          "lon": -81.9203,
-          "frp": 2.6,
+          "lat": 30.3717,
+          "lon": -82.8155,
+          "frp": 26.1,
+          "conf": "h",
+          "sat": "N21",
+          "utc": "2027-01-01T19:19Z"
+        },
+        {
+          "lat": 30.3714,
+          "lon": -82.82,
+          "frp": 26.1,
           "conf": "n",
           "sat": "N21",
-          "utc": "2027-01-01T06:22Z"
+          "utc": "2027-01-01T19:19Z"
         }
       ]
     },
     "GA": {
-      "count": 36,
-      "highConf": 0,
-      "maxFrp": 6.5,
-      "avgFrp": 1.2,
-      "latestUtc": "2027-01-01T08:02Z",
-      "level": "elevated",
+      "count": 133,
+      "highConf": 1,
+      "maxFrp": 32.9,
+      "avgFrp": 5.0,
+      "latestUtc": "2027-01-01T19:21Z",
+      "level": "high",
       "hotspots": [
         {
-          "lat": 33.0904,
-          "lon": -82.8284,
-          "frp": 6.5,
+          "lat": 32.7451,
+          "lon": -82.5756,
+          "frp": 32.9,
           "conf": "n",
           "sat": "N20",
-          "utc": "2027-01-01T07:20Z"
+          "utc": "2027-01-01T18:38Z"
         },
         {
-          "lat": 31.8774,
-          "lon": -82.6809,
-          "frp": 2.2,
+          "lat": 31.9917,
+          "lon": -83.7276,
+          "frp": 15.6,
           "conf": "n",
           "sat": "N20",
-          "utc": "2027-01-01T07:20Z"
+          "utc": "2027-01-01T18:38Z"
         },
         {
-          "lat": 31.8778,
-          "lon": -82.6777,
-          "frp": 2.1,
+          "lat": 32.7565,
+          "lon": -82.5735,
+          "frp": 15.2,
           "conf": "n",
           "sat": "N21",
-          "utc": "2027-01-01T06:22Z"
+          "utc": "2027-01-01T19:21Z"
         }
       ]
     },
@@ -311,13 +311,29 @@
       ]
     },
     "IA": {
-      "count": 5,
+      "count": 8,
       "highConf": 0,
-      "maxFrp": 4.2,
-      "avgFrp": 2.2,
-      "latestUtc": "2027-01-01T08:58Z",
+      "maxFrp": 4.7,
+      "avgFrp": 3.0,
+      "latestUtc": "2027-01-01T20:23Z",
       "level": "low",
       "hotspots": [
+        {
+          "lat": 42.0304,
+          "lon": -94.4817,
+          "frp": 4.7,
+          "conf": "n",
+          "sat": "N20",
+          "utc": "2027-01-01T20:22Z"
+        },
+        {
+          "lat": 42.0309,
+          "lon": -94.4797,
+          "frp": 4.7,
+          "conf": "n",
+          "sat": "N20",
+          "utc": "2027-01-01T20:23Z"
+        },
         {
           "lat": 41.4808,
           "lon": -90.8309,
@@ -325,65 +341,49 @@
           "conf": "n",
           "sat": "N21",
           "utc": "2027-01-01T08:00Z"
-        },
-        {
-          "lat": 41.5208,
-          "lon": -90.6339,
-          "frp": 2.8,
-          "conf": "n",
-          "sat": "N21",
-          "utc": "2027-01-01T08:00Z"
-        },
-        {
-          "lat": 41.4789,
-          "lon": -90.8322,
-          "frp": 1.7,
-          "conf": "n",
-          "sat": "N20",
-          "utc": "2027-01-01T08:58Z"
         }
       ]
     },
     "IL": {
-      "count": 3,
+      "count": 9,
       "highConf": 0,
-      "maxFrp": 3.0,
-      "avgFrp": 1.9,
-      "latestUtc": "2027-01-01T08:02Z",
+      "maxFrp": 7.0,
+      "avgFrp": 3.3,
+      "latestUtc": "2027-01-01T19:23Z",
       "level": "low",
       "hotspots": [
         {
-          "lat": 37.41,
-          "lon": -88.924,
-          "frp": 3.0,
+          "lat": 38.6966,
+          "lon": -90.1286,
+          "frp": 7.0,
           "conf": "n",
           "sat": "N21",
-          "utc": "2027-01-01T08:02Z"
+          "utc": "2027-01-01T19:21Z"
         },
         {
-          "lat": 37.4146,
-          "lon": -88.9265,
-          "frp": 1.9,
+          "lat": 39.3526,
+          "lon": -89.2556,
+          "frp": 5.6,
+          "conf": "n",
+          "sat": "N21",
+          "utc": "2027-01-01T19:23Z"
+        },
+        {
+          "lat": 38.7191,
+          "lon": -88.7111,
+          "frp": 4.0,
           "conf": "n",
           "sat": "N20",
-          "utc": "2027-01-01T07:18Z"
-        },
-        {
-          "lat": 40.6296,
-          "lon": -89.8744,
-          "frp": 0.8,
-          "conf": "n",
-          "sat": "N21",
-          "utc": "2027-01-01T08:02Z"
+          "utc": "2027-01-01T18:40Z"
         }
       ]
     },
     "IN": {
-      "count": 28,
+      "count": 19,
       "highConf": 0,
       "maxFrp": 3.7,
       "avgFrp": 2.4,
-      "latestUtc": "2027-01-01T08:58Z",
+      "latestUtc": "2027-01-01T18:40Z",
       "level": "elevated",
       "hotspots": [
         {
@@ -395,31 +395,73 @@
           "utc": "2027-01-01T08:58Z"
         },
         {
-          "lat": 41.6812,
-          "lon": -87.4217,
-          "frp": 3.6,
-          "conf": "n",
-          "sat": "N20",
-          "utc": "2027-01-01T08:57Z"
-        },
-        {
           "lat": 38.0056,
           "lon": -86.1429,
           "frp": 3.5,
           "conf": "n",
           "sat": "N21",
           "utc": "2027-01-01T08:02Z"
+        },
+        {
+          "lat": 38.6978,
+          "lon": -86.9786,
+          "frp": 3.4,
+          "conf": "n",
+          "sat": "N20",
+          "utc": "2027-01-01T18:40Z"
+        }
+      ]
+    },
+    "KS": {
+      "count": 2,
+      "highConf": 0,
+      "maxFrp": 10.1,
+      "avgFrp": 8.2,
+      "latestUtc": "2027-01-01T20:21Z",
+      "level": "low",
+      "hotspots": [
+        {
+          "lat": 37.8493,
+          "lon": -100.0984,
+          "frp": 10.1,
+          "conf": "n",
+          "sat": "N20",
+          "utc": "2027-01-01T20:21Z"
+        },
+        {
+          "lat": 37.8482,
+          "lon": -100.0933,
+          "frp": 6.2,
+          "conf": "n",
+          "sat": "N20",
+          "utc": "2027-01-01T20:21Z"
         }
       ]
     },
     "KY": {
-      "count": 5,
+      "count": 8,
       "highConf": 0,
-      "maxFrp": 1.8,
-      "avgFrp": 1.2,
-      "latestUtc": "2027-01-01T08:02Z",
+      "maxFrp": 2.4,
+      "avgFrp": 1.6,
+      "latestUtc": "2027-01-01T18:40Z",
       "level": "low",
       "hotspots": [
+        {
+          "lat": 37.2175,
+          "lon": -84.6427,
+          "frp": 2.4,
+          "conf": "n",
+          "sat": "N20",
+          "utc": "2027-01-01T18:40Z"
+        },
+        {
+          "lat": 37.3633,
+          "lon": -82.9869,
+          "frp": 2.3,
+          "conf": "n",
+          "sat": "N20",
+          "utc": "2027-01-01T18:40Z"
+        },
         {
           "lat": 37.2709,
           "lon": -86.9862,
@@ -427,56 +469,40 @@
           "conf": "n",
           "sat": "N20",
           "utc": "2027-01-01T07:18Z"
-        },
-        {
-          "lat": 37.2695,
-          "lon": -86.9832,
-          "frp": 1.3,
-          "conf": "n",
-          "sat": "N21",
-          "utc": "2027-01-01T08:02Z"
-        },
-        {
-          "lat": 38.0017,
-          "lon": -86.1443,
-          "frp": 1.3,
-          "conf": "n",
-          "sat": "N21",
-          "utc": "2027-01-01T08:02Z"
         }
       ]
     },
     "LA": {
-      "count": 59,
-      "highConf": 0,
-      "maxFrp": 3.3,
-      "avgFrp": 1.3,
-      "latestUtc": "2027-01-01T08:05Z",
+      "count": 86,
+      "highConf": 1,
+      "maxFrp": 26.6,
+      "avgFrp": 3.7,
+      "latestUtc": "2027-01-01T20:18Z",
       "level": "high",
       "hotspots": [
         {
-          "lat": 30.0665,
-          "lon": -90.6,
-          "frp": 3.3,
+          "lat": 30.6852,
+          "lon": -91.0362,
+          "frp": 26.6,
           "conf": "n",
-          "sat": "N20",
-          "utc": "2027-01-01T07:20Z"
+          "sat": "N21",
+          "utc": "2027-01-01T19:19Z"
         },
         {
-          "lat": 30.4844,
-          "lon": -91.1809,
-          "frp": 3.1,
+          "lat": 31.9021,
+          "lon": -91.974,
+          "frp": 20.8,
           "conf": "n",
-          "sat": "N20",
-          "utc": "2027-01-01T07:20Z"
+          "sat": "N21",
+          "utc": "2027-01-01T19:21Z"
         },
         {
-          "lat": 30.0659,
-          "lon": -90.5988,
-          "frp": 2.9,
+          "lat": 31.9056,
+          "lon": -91.9747,
+          "frp": 20.8,
           "conf": "n",
-          "sat": "N20",
-          "utc": "2027-01-01T07:20Z"
+          "sat": "N21",
+          "utc": "2027-01-01T19:21Z"
         }
       ]
     },
@@ -533,47 +559,63 @@
       ]
     },
     "MO": {
-      "count": 3,
+      "count": 14,
       "highConf": 0,
-      "maxFrp": 0.7,
-      "avgFrp": 0.6,
-      "latestUtc": "2027-01-01T08:02Z",
-      "level": "low",
+      "maxFrp": 8.1,
+      "avgFrp": 4.7,
+      "latestUtc": "2027-01-01T19:23Z",
+      "level": "elevated",
       "hotspots": [
         {
-          "lat": 39.6756,
-          "lon": -91.3158,
-          "frp": 0.7,
+          "lat": 37.2424,
+          "lon": -89.9397,
+          "frp": 8.1,
           "conf": "n",
           "sat": "N21",
-          "utc": "2027-01-01T08:02Z"
+          "utc": "2027-01-01T19:21Z"
         },
         {
-          "lat": 36.8541,
-          "lon": -93.5256,
-          "frp": 0.5,
+          "lat": 38.3369,
+          "lon": -92.0056,
+          "frp": 8.0,
           "conf": "n",
-          "sat": "N21",
-          "utc": "2027-01-01T08:02Z"
+          "sat": "N20",
+          "utc": "2027-01-01T18:40Z"
         },
         {
-          "lat": 39.9199,
-          "lon": -93.4694,
-          "frp": 0.5,
+          "lat": 38.9106,
+          "lon": -93.1635,
+          "frp": 8.0,
           "conf": "n",
           "sat": "N21",
-          "utc": "2027-01-01T08:02Z"
+          "utc": "2027-01-01T19:23Z"
         }
       ]
     },
     "MS": {
-      "count": 67,
+      "count": 85,
       "highConf": 0,
-      "maxFrp": 13.1,
-      "avgFrp": 1.8,
-      "latestUtc": "2027-01-01T08:05Z",
+      "maxFrp": 19.1,
+      "avgFrp": 2.9,
+      "latestUtc": "2027-01-01T19:21Z",
       "level": "high",
       "hotspots": [
+        {
+          "lat": 30.3368,
+          "lon": -88.4848,
+          "frp": 19.1,
+          "conf": "n",
+          "sat": "N21",
+          "utc": "2027-01-01T19:19Z"
+        },
+        {
+          "lat": 30.3337,
+          "lon": -88.4845,
+          "frp": 17.0,
+          "conf": "n",
+          "sat": "N20",
+          "utc": "2027-01-01T18:38Z"
+        },
         {
           "lat": 33.4389,
           "lon": -88.5685,
@@ -581,56 +623,100 @@
           "conf": "n",
           "sat": "N21",
           "utc": "2027-01-01T08:02Z"
-        },
+        }
+      ]
+    },
+    "MT": {
+      "count": 5,
+      "highConf": 0,
+      "maxFrp": 10.2,
+      "avgFrp": 7.0,
+      "latestUtc": "2027-01-01T20:25Z",
+      "level": "low",
+      "hotspots": [
         {
-          "lat": 31.9566,
-          "lon": -89.6996,
-          "frp": 6.0,
+          "lat": 47.0087,
+          "lon": -110.822,
+          "frp": 10.2,
           "conf": "n",
           "sat": "N21",
-          "utc": "2027-01-01T08:05Z"
+          "utc": "2027-01-01T19:25Z"
         },
         {
-          "lat": 32.1337,
-          "lon": -89.2157,
-          "frp": 5.3,
+          "lat": 47.0071,
+          "lon": -110.8281,
+          "frp": 9.5,
           "conf": "n",
           "sat": "N21",
-          "utc": "2027-01-01T08:05Z"
+          "utc": "2027-01-01T19:25Z"
+        },
+        {
+          "lat": 47.004,
+          "lon": -110.8268,
+          "frp": 6.4,
+          "conf": "n",
+          "sat": "N20",
+          "utc": "2027-01-01T20:25Z"
         }
       ]
     },
     "NC": {
-      "count": 37,
+      "count": 46,
       "highConf": 0,
-      "maxFrp": 4.3,
-      "avgFrp": 1.6,
-      "latestUtc": "2027-01-01T08:02Z",
-      "level": "elevated",
+      "maxFrp": 35.0,
+      "avgFrp": 3.2,
+      "latestUtc": "2027-01-01T18:40Z",
+      "level": "high",
       "hotspots": [
         {
-          "lat": 36.3534,
-          "lon": -76.8092,
-          "frp": 4.3,
+          "lat": 35.4154,
+          "lon": -79.3204,
+          "frp": 35.0,
           "conf": "n",
-          "sat": "N21",
-          "utc": "2027-01-01T06:20Z"
+          "sat": "N20",
+          "utc": "2027-01-01T18:38Z"
         },
         {
-          "lat": 36.3529,
-          "lon": -76.8033,
-          "frp": 3.0,
+          "lat": 35.4181,
+          "lon": -79.3195,
+          "frp": 27.0,
           "conf": "n",
-          "sat": "N21",
-          "utc": "2027-01-01T06:22Z"
+          "sat": "N20",
+          "utc": "2027-01-01T18:38Z"
         },
         {
-          "lat": 36.3534,
-          "lon": -76.8097,
-          "frp": 3.0,
+          "lat": 36.4141,
+          "lon": -80.745,
+          "frp": 7.2,
           "conf": "n",
           "sat": "N21",
-          "utc": "2027-01-01T06:22Z"
+          "utc": "2027-01-01T17:43Z"
+        }
+      ]
+    },
+    "NE": {
+      "count": 2,
+      "highConf": 0,
+      "maxFrp": 5.6,
+      "avgFrp": 4.5,
+      "latestUtc": "2027-01-01T19:23Z",
+      "level": "low",
+      "hotspots": [
+        {
+          "lat": 42.0851,
+          "lon": -97.3647,
+          "frp": 5.6,
+          "conf": "n",
+          "sat": "N21",
+          "utc": "2027-01-01T19:23Z"
+        },
+        {
+          "lat": 41.9504,
+          "lon": -97.1895,
+          "frp": 3.5,
+          "conf": "n",
+          "sat": "N21",
+          "utc": "2027-01-01T19:23Z"
         }
       ]
     },
@@ -669,11 +755,11 @@
       ]
     },
     "NM": {
-      "count": 22,
+      "count": 23,
       "highConf": 0,
       "maxFrp": 7.9,
-      "avgFrp": 2.7,
-      "latestUtc": "2027-01-01T09:43Z",
+      "avgFrp": 2.8,
+      "latestUtc": "2027-01-01T20:21Z",
       "level": "elevated",
       "hotspots": [
         {
@@ -771,36 +857,36 @@
       ]
     },
     "OK": {
-      "count": 15,
+      "count": 37,
       "highConf": 0,
-      "maxFrp": 1.4,
-      "avgFrp": 0.8,
-      "latestUtc": "2027-01-01T09:00Z",
+      "maxFrp": 21.4,
+      "avgFrp": 3.1,
+      "latestUtc": "2027-01-01T20:21Z",
       "level": "elevated",
       "hotspots": [
         {
-          "lat": 34.2029,
-          "lon": -97.1031,
-          "frp": 1.4,
+          "lat": 35.9897,
+          "lon": -97.1613,
+          "frp": 21.4,
           "conf": "n",
           "sat": "N21",
-          "utc": "2027-01-01T08:02Z"
+          "utc": "2027-01-01T19:21Z"
         },
         {
-          "lat": 36.1964,
-          "lon": -95.812,
-          "frp": 1.2,
-          "conf": "n",
-          "sat": "N20",
-          "utc": "2027-01-01T09:00Z"
-        },
-        {
-          "lat": 36.1957,
-          "lon": -95.812,
-          "frp": 1.2,
+          "lat": 34.3958,
+          "lon": -96.8234,
+          "frp": 14.6,
           "conf": "n",
           "sat": "N21",
-          "utc": "2027-01-01T08:02Z"
+          "utc": "2027-01-01T19:21Z"
+        },
+        {
+          "lat": 35.0251,
+          "lon": -96.9915,
+          "frp": 5.7,
+          "conf": "n",
+          "sat": "N21",
+          "utc": "2027-01-01T19:21Z"
         }
       ]
     },
@@ -873,13 +959,21 @@
       ]
     },
     "SC": {
-      "count": 39,
+      "count": 45,
       "highConf": 0,
-      "maxFrp": 6.2,
-      "avgFrp": 1.5,
-      "latestUtc": "2027-01-01T08:02Z",
-      "level": "elevated",
+      "maxFrp": 7.0,
+      "avgFrp": 1.9,
+      "latestUtc": "2027-01-01T19:21Z",
+      "level": "high",
       "hotspots": [
+        {
+          "lat": 34.2124,
+          "lon": -80.0138,
+          "frp": 7.0,
+          "conf": "n",
+          "sat": "N20",
+          "utc": "2027-01-01T18:38Z"
+        },
         {
           "lat": 33.0151,
           "lon": -79.8863,
@@ -889,31 +983,31 @@
           "utc": "2027-01-01T07:20Z"
         },
         {
-          "lat": 33.0122,
-          "lon": -79.8866,
-          "frp": 4.7,
+          "lat": 33.9203,
+          "lon": -79.7063,
+          "frp": 5.8,
           "conf": "n",
           "sat": "N21",
-          "utc": "2027-01-01T06:22Z"
-        },
-        {
-          "lat": 32.7355,
-          "lon": -80.4662,
-          "frp": 3.3,
-          "conf": "n",
-          "sat": "N20",
-          "utc": "2027-01-01T07:20Z"
+          "utc": "2027-01-01T17:41Z"
         }
       ]
     },
     "TN": {
-      "count": 5,
+      "count": 6,
       "highConf": 0,
-      "maxFrp": 2.2,
-      "avgFrp": 1.6,
-      "latestUtc": "2027-01-01T08:02Z",
+      "maxFrp": 2.4,
+      "avgFrp": 1.7,
+      "latestUtc": "2027-01-01T18:40Z",
       "level": "low",
       "hotspots": [
+        {
+          "lat": 35.4191,
+          "lon": -85.8461,
+          "frp": 2.4,
+          "conf": "n",
+          "sat": "N20",
+          "utc": "2027-01-01T18:40Z"
+        },
         {
           "lat": 35.3836,
           "lon": -88.0642,
@@ -929,56 +1023,48 @@
           "conf": "n",
           "sat": "N20",
           "utc": "2027-01-01T07:20Z"
-        },
-        {
-          "lat": 35.5172,
-          "lon": -88.317,
-          "frp": 1.9,
-          "conf": "n",
-          "sat": "N21",
-          "utc": "2027-01-01T08:02Z"
         }
       ]
     },
     "TX": {
-      "count": 154,
+      "count": 190,
       "highConf": 0,
-      "maxFrp": 5.9,
-      "avgFrp": 1.3,
-      "latestUtc": "2027-01-01T09:43Z",
+      "maxFrp": 29.3,
+      "avgFrp": 2.4,
+      "latestUtc": "2027-01-01T20:21Z",
       "level": "high",
       "hotspots": [
         {
-          "lat": 31.9816,
-          "lon": -101.7233,
-          "frp": 5.9,
+          "lat": 28.9738,
+          "lon": -98.5592,
+          "frp": 29.3,
           "conf": "n",
           "sat": "N21",
-          "utc": "2027-01-01T08:05Z"
+          "utc": "2027-01-01T19:19Z"
         },
         {
-          "lat": 31.9374,
-          "lon": -105.2007,
-          "frp": 4.6,
+          "lat": 32.4432,
+          "lon": -97.7354,
+          "frp": 19.7,
           "conf": "n",
           "sat": "N21",
-          "utc": "2027-01-01T09:43Z"
+          "utc": "2027-01-01T19:21Z"
         },
         {
-          "lat": 31.9354,
-          "lon": -105.2064,
-          "frp": 4.0,
+          "lat": 29.9115,
+          "lon": -98.0782,
+          "frp": 14.1,
           "conf": "n",
-          "sat": "N20",
-          "utc": "2027-01-01T09:02Z"
+          "sat": "N21",
+          "utc": "2027-01-01T19:21Z"
         }
       ]
     },
     "UT": {
-      "count": 8,
+      "count": 6,
       "highConf": 0,
       "maxFrp": 4.2,
-      "avgFrp": 2.7,
+      "avgFrp": 2.8,
       "latestUtc": "2027-01-01T10:40Z",
       "level": "low",
       "hotspots": [
@@ -999,23 +1085,31 @@
           "utc": "2027-01-01T09:41Z"
         },
         {
-          "lat": 40.9304,
-          "lon": -110.7916,
+          "lat": 40.9307,
+          "lon": -110.794,
           "frp": 3.4,
           "conf": "n",
           "sat": "N20",
-          "utc": "2027-01-01T10:39Z"
+          "utc": "2027-01-01T10:40Z"
         }
       ]
     },
     "VA": {
-      "count": 11,
+      "count": 12,
       "highConf": 0,
-      "maxFrp": 2.1,
-      "avgFrp": 1.2,
-      "latestUtc": "2027-01-01T08:02Z",
+      "maxFrp": 4.4,
+      "avgFrp": 1.5,
+      "latestUtc": "2027-01-01T18:40Z",
       "level": "elevated",
       "hotspots": [
+        {
+          "lat": 36.7561,
+          "lon": -81.9736,
+          "frp": 4.4,
+          "conf": "n",
+          "sat": "N20",
+          "utc": "2027-01-01T18:40Z"
+        },
         {
           "lat": 36.7679,
           "lon": -79.0216,
@@ -1031,22 +1125,14 @@
           "conf": "n",
           "sat": "N20",
           "utc": "2027-01-01T07:18Z"
-        },
-        {
-          "lat": 37.1796,
-          "lon": -77.4493,
-          "frp": 1.8,
-          "conf": "n",
-          "sat": "N20",
-          "utc": "2027-01-01T07:18Z"
         }
       ]
     },
     "WA": {
-      "count": 3,
+      "count": 2,
       "highConf": 0,
       "maxFrp": 2.6,
-      "avgFrp": 2.1,
+      "avgFrp": 2.2,
       "latestUtc": "2027-01-01T10:38Z",
       "level": "low",
       "hotspots": [
@@ -1057,14 +1143,6 @@
           "conf": "n",
           "sat": "N21",
           "utc": "2027-01-01T09:41Z"
-        },
-        {
-          "lat": 47.7212,
-          "lon": -120.2834,
-          "frp": 1.9,
-          "conf": "n",
-          "sat": "N21",
-          "utc": "2027-01-01T09:40Z"
         },
         {
           "lat": 47.7214,
